@@ -1,0 +1,112 @@
+---
+name: using-assist-memory
+description: Consults the assist-memory MCP server for relevant lessons before starting any non-trivial coding, planning, debugging, or refactoring task, and captures new lessons afterward when something reusable was learned. Use at the start of multi-step work to retrieve prior experience, and at meaningful checkpoints to record durable, reusable insights. Applies whenever a task could benefit from or contribute to accumulated knowledge.
+---
+
+# Using Assist Memory
+
+You have an `assist-memory` MCP server: a curated, growing playbook of reusable lessons from past work. This skill encodes two habits that work as a loop:
+
+1. **Consult before you act** — look for relevant lessons before starting.
+2. **Capture after you act** — record durable insights, but only when they clear the bar.
+
+The value of this memory comes from **curation, not volume**. A store of 40 sharp, deduplicated lessons is worth more than 4,000 noisy ones. Treat every write as something a future task will have to read.
+
+---
+
+## Part 1 — Consult (before acting)
+
+At the start of any non-trivial task, **before writing code, running commands, or committing to a plan**, call `memory_relevant_lessons`:
+
+```
+memory_relevant_lessons({
+  task_description: "<one sentence describing what you're about to do>"
+})
+```
+
+Do this for tasks that:
+- Touch multiple files or have multiple steps
+- Involve debugging, refactoring, migration, or planning
+- Resemble something that has likely come up before
+- Have a non-obvious "right way" vs "wrong way"
+
+Skip it for trivial one-shots (a single-line edit, a factual lookup, casual chat).
+
+**Then:**
+- Read the returned lessons and let them shape your approach. Don't recite them at the user unless asked — just apply them.
+- When a lesson actually changes what you do, call `memory_record_used({ id })`. This is how we learn which lessons pay rent and which are dead weight.
+- If a lesson is now wrong or incomplete, don't just ignore it — fix it (see Part 2's update rule). A stale lesson left in place corrupts future retrievals.
+
+---
+
+## Part 2 — Capture (after acting)
+
+After completing a task, solving a non-obvious problem, or hitting a gotcha worth remembering, consider recording it. **But capture is gated by a bar, not automatic.**
+
+### The capture bar
+
+Only record something if you can answer **yes** to all three:
+
+1. **Reusable** — would this help on a *different, future* task, not just this one?
+2. **Non-obvious** — would a competent engineer *not* already know this, or would it save them real trial-and-error?
+3. **Durable** — will it still be true next month? (Codebase-specific trivia and one-off facts fail this — those belong in a project-conventions tool, not here.)
+
+If any answer is no, **don't write a lesson.** Silent restraint is correct and expected. Most individual actions — a routine command, a successful build, a passing test, an ordinary thought step — produce nothing worth saving. That is normal.
+
+> Explicitly: do NOT write a lesson after every command, every thought, or every step. Doing so destroys the signal-to-noise ratio that makes this memory useful. The goal is a robust knowledge base, and robustness comes from a high bar.
+
+### Dedup discipline (this is what keeps the store robust)
+
+**Before adding, always search first.** A new lesson that overlaps an existing one should *refine the existing one*, not duplicate it.
+
+1. `memory_search_lessons({ query: "<the topic/insight>" })`
+2. If a closely related lesson exists → `memory_update_lesson` to sharpen, extend, or correct it. Prefer this.
+3. Only if nothing relevant exists → `memory_add_lesson`.
+
+Updating beats adding almost every time. Duplicates are the main way a memory store rots.
+
+### What a good lesson looks like
+
+A lesson has four parts:
+
+- **title** — short, scannable
+- **content** — *what to do and why it matters*, in markdown
+- **applies_when** — a specific trigger phrase (the field that drives retrieval)
+- **tags** — 1–3, free-form
+
+**Good lesson:**
+> title: "Plan migration order before multi-file refactors"
+> applies_when: "starting a refactor that changes 3+ interdependent files"
+> content: "Sketch the change order first; go leaf-first (modules with no internal dependents). This avoids broken intermediate states where the project won't compile mid-refactor."
+> tags: ["refactoring", "task-segmentation"]
+
+**Bad lesson:** *"Be careful when refactoring."* — too vague to retrieve or act on.
+
+**Good `applies_when`:** "debugging a test that fails intermittently"
+**Bad `applies_when`:** "debugging" — matches everything, helps nothing.
+
+### What never belongs here
+
+- Codebase-specific facts ("the user_id is in the `accounts` table") → project-conventions, not lessons
+- Language syntax or API docs → look it up
+- Anything you'd find in seconds elsewhere
+
+Lessons are for **judgment and process**, not reference material.
+
+---
+
+## The loop, in one picture
+
+```
+task starts
+   └─ memory_relevant_lessons  ──► apply ──► memory_record_used (if used)
+                                              │
+work happens                                  │
+   └─ learned something durable & non-obvious?
+        ├─ no  ──► write nothing (the common case)
+        └─ yes ──► memory_search_lessons
+                     ├─ similar exists ──► memory_update_lesson  (preferred)
+                     └─ nothing similar ─► memory_add_lesson
+```
+
+This is how the memory expands without rotting: every task reads from it, and only the durable, deduplicated insights flow back in.
