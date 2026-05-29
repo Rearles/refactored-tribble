@@ -21,8 +21,8 @@ Findings from `skill-improvements-findings.md` identified six new skills needed 
 - [x] Create `skills/split-plan/SKILL.md` — split oversized plan at a named point into two linked plans
 - [x] Create `skills/review-plan/SKILL.md` — deep pre-execution audit beyond implement-plan pre-flight
 - [x] Add `skills/list-plans/SETUP.md`, `skills/archive-plan/SETUP.md` — symlink instructions
-- [~] Add `skills/seed-memory/SETUP.md`, `skills/audit-memory/SETUP.md` — symlink instructions
-- [ ] Add `skills/split-plan/SETUP.md`, `skills/review-plan/SETUP.md` — symlink instructions
+- [x] Add `skills/seed-memory/SETUP.md`, `skills/audit-memory/SETUP.md` — symlink instructions
+- [~] Add `skills/split-plan/SETUP.md`, `skills/review-plan/SETUP.md` — symlink instructions
 - [ ] Test `list-plans` against current `.plans/` directory — verify output is correct and complete
 - [ ] Test `archive-plan` on a scratch plan — verify abandoned status set and reason recorded
 
