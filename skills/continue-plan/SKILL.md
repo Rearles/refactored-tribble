@@ -17,7 +17,8 @@ Resume work on an existing `.plan.md` file, picking up from the first incomplete
 
 ## Step 1 — Find the Active Plan
 
-1. Run `ls .plans/` and read the frontmatter `status` from each file.
+1. Run `ls .plans/` and read the frontmatter `status` and all checkbox states from each file.
+   - If a plan has `status: not-started` but contains any `[x]` todos, flag the inconsistency: "Plan `<filename>` has status `not-started` but some todos are marked done. Confirm the correct status before resuming." Ask the user to set it to `in-progress` or `complete` as appropriate.
 2. **One `in-progress` plan** → open it automatically.
 3. **Multiple `in-progress` plans** → list them and ask the user which to resume. Show for each: filename, title, progress (X/N todos done), and created date.
 4. **No `in-progress` plans** → list `not-started` plans and ask which to begin.
@@ -79,7 +80,7 @@ If the current branch doesn't match the `<type>/<slug>` pattern, note it — but
 
 Pick up at the first `[ ]` (or resume the current `[~]`) todo. For each step:
 
-1. Flip checkbox to `[~]`, update frontmatter `status` to `in-progress`, save the file
+1. Flip checkbox to `[~]`; if frontmatter `status` is not already `in-progress`, update it now; save the file
 2. Execute only what the todo specifies — do not touch files or symbols outside its scope
 3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
 4. Commit after each completed todo using the todo text as the commit message subject (truncate to 72 chars if needed; put the full text in the commit body)

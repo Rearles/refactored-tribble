@@ -23,7 +23,7 @@ Addresses 10 medium/high-priority improvements to `skills/create-plan/SKILL.md` 
 - [x] Add pre-flight structural validation step to `skills/continue-plan/SKILL.md` (R2)
 - [x] Add commit-message format and "all complete" case to `skills/continue-plan/SKILL.md` (R3, R4)
 - [x] Add multi-in-progress display spec and branch-suggestion note to `skills/continue-plan/SKILL.md` (R5, R7)
-- [ ] Fix redundant status update guard and inconsistent-state detection in `skills/continue-plan/SKILL.md` (R6, R10)
+- [x] Fix redundant status update guard and inconsistent-state detection in `skills/continue-plan/SKILL.md` (R6, R10)
 - [ ] Test both SKILL.md files — verify all findings C1–C8 and R1–R7/R10 are addressed
 
 ## Notes
