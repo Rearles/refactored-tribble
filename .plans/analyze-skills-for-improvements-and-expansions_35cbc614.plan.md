@@ -16,7 +16,7 @@ Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, usin
 
 - [x] Analyze `skills/create-plan/SKILL.md` — document gaps, edge cases, missing features
 - [x] Analyze `skills/continue-plan/SKILL.md` — document gaps, edge cases, missing features
-- [ ] Analyze `skills/implement-plan/SKILL.md` — document gaps, edge cases, missing features
+- [x] Analyze `skills/implement-plan/SKILL.md` — document gaps, edge cases, missing features
 - [ ] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
 - [ ] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
 - [ ] Research new skills — determine what additional skills would complete the suite
@@ -60,9 +60,17 @@ All four skill files were read upfront in one batch before plan creation (per "B
 - No stale-plan handling for plans in-progress for weeks with no re-validation of assumptions
 
 `implement-plan`:
-- Branch creation is "suggested" in pre-flight but not enforced — creates ambiguity
+- Branch creation is "suggested" in pre-flight but not enforced — ambiguous whether to create automatically, ask, or just display
 - No rollback guidance if a committed todo later causes test regressions
 - No explicit handling for running multiple plans in sequence
+- Post-"no" behavior in pre-flight confirmation is undefined
+- Mid-todo scope discovery (realizing a step needs splitting) has no defined procedure
+- Commit subject truncation unaddressed for todos exceeding 72 chars
+- Pre-flight todo matching is keyword-based and fragile ("Reproduce" but not "Add failing test")
+- No environment pre-check (deps installed, project builds) before execution begins
+- No guidance for dirty working tree (uncommitted WIP) at skill start
+- No clear error message when accidentally run on an in-progress plan
+- Report completion includes "Commits: N" which continue-plan's completion step omits
 
 `using-assist-memory`:
 - No guidance for when `memory_relevant_lessons` returns zero results
