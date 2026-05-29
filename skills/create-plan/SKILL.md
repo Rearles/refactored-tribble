@@ -1,0 +1,143 @@
+---
+name: create-plan
+description: Create a structured, comprehensive, and extensive implementation plan for a coding task, feature, or bug fix. Use when the user asks to "create a plan", "make a plan", "plan out", or wants to break down a task into trackable steps before implementation begins. Each step is structured to minimize Claude token usage and maximize execution efficiency.
+---
+
+# Create Plan
+
+Produce a `.plan.md` file that breaks work into ordered, atomic todos — each specific enough to execute without re-deriving context, each lean enough to avoid wasted tokens.
+
+## Metadata
+
+| Field | Value |
+|---|---|
+| Version | 1.0 |
+
+---
+
+## Step 1 — Gather Context
+
+Before writing anything, resolve these four questions:
+
+- **Goal:** What is the user trying to accomplish? (one sentence)
+- **Repo/project:** Which codebase, branch, or monorepo package?
+- **Affected surface:** Which files, modules, classes, functions, or DB tables?
+- **Constraints:** Existing patterns, naming conventions, forbidden approaches?
+
+Read the relevant files now — not during execution. Each todo must be self-contained; the executor should not need to re-derive context from scratch.
+
+If reading files doesn't answer all four questions, **ask 1–2 targeted clarifying questions** before proceeding. One round of questions upfront is cheaper than correcting a mis-scoped plan later. Do not guess at ambiguous requirements.
+
+---
+
+## Step 2 — Decompose Into Todos
+
+Break the work into **5–15 atomic, ordered todos**. Each todo must satisfy all five properties:
+
+| Property | Rule |
+|---|---|
+| **Atomic** | Completable in one focused coding session; no branching decisions mid-step |
+| **Actionable** | Starts with a verb: `Add`, `Update`, `Create`, `Fix`, `Refactor`, `Test`, `Delete`, `Move` |
+| **Specific** | References exact file paths, class/method/function names, or schema identifiers |
+| **Ordered** | Dependencies first; no step assumes a later step is complete |
+| **Token-lean** | Contains only what is needed to execute; rationale goes in `## Notes` |
+
+**Token optimization rules for todo text:**
+- Use file paths, not descriptions of where a file lives
+- Name the exact symbol to change, not why it exists
+- Omit "because…" / "so that…" clauses — put rationale in `## Notes`
+- Keep each todo under 15 words
+- If a step needs a long explanation, it is two steps, not one
+
+**If decomposition yields more than 15 steps**, stop and propose splitting into two plans before writing any file. Name the split point and the two plan titles, then ask the user which to tackle first.
+
+---
+
+## Step 3 — Write the Plan File
+
+1. **Slug:** Lowercase the task description, replace spaces and punctuation with `-`. Example: `add-email-validation-to-user-registration`
+2. **Hash:** Run `date +%s | sha256sum | head -c 8` to generate an 8-char lowercase hex string.
+3. **Scan `.plans/`** for existing plans whose title or slug overlaps with this task. If one is found, offer to extend it instead of creating a duplicate. Reference it in `related:` if creating a new plan anyway.
+4. **Create `.plans/`** in the repo root if it does not exist.
+5. **Write** `.plans/<slug>_<hash>.plan.md` using the template below.
+
+### Plan file template
+
+```markdown
+---
+title: "<one-sentence task description>"
+created: "<ISO 8601 date, e.g. 2026-05-29>"
+status: not-started
+related: []
+---
+
+# <Title>
+
+## Context
+
+<2–4 sentences: goal, affected files/modules, key constraints. Be terse.>
+
+## Todos
+
+- [ ] <Verb> `<symbol-or-file>` — <what changes, ≤ 12 words>
+- [ ] <Verb> `<symbol-or-file>` — <what changes, ≤ 12 words>
+
+## Notes
+
+<Rationale, non-obvious constraints, architecture decisions, links to related plans.>
+```
+
+### Todo status key
+
+Update checkboxes in place as work proceeds — do not restate status in chat:
+
+| Marker | Meaning |
+|---|---|
+| `[ ]` | not-started |
+| `[~]` | in-progress |
+| `[x]` | done |
+| `[!]` | blocked |
+
+All todos begin as `[ ]` (not-started).
+
+### Plan `status` lifecycle
+
+Update the frontmatter `status` field as work progresses:
+
+| Frontmatter value | When to set it |
+|---|---|
+| `not-started` | Plan created, no todo started yet |
+| `in-progress` | First todo flipped to `[~]` or `[x]` |
+| `complete` | All todos are `[x]` |
+
+---
+
+## Step 4 — Confirm With the User
+
+Present this summary in chat:
+
+```
+Plan: .plans/<filename>
+Steps: <N>
+
+1. <verb phrase, ≤ 8 words>
+2. <verb phrase, ≤ 8 words>
+...
+
+Options:
+  [start]  — begin executing now
+  [adjust] — modify, add, or remove steps
+```
+
+Wait for the user's choice before proceeding.
+
+---
+
+## Guidelines
+
+- The todos in the file are the **source of truth** for status — update them in place.
+- Put rationale in `## Notes`, not in todo text. Verbose todos cost tokens every time the file is read.
+- A plan exceeding 15 steps signals scope creep — offer to split into two linked plans.
+- Reference related plans by filename in the `related:` frontmatter field.
+- Never nest sub-tasks inside a todo item. Either make it a new numbered step or a separate plan.
+- If a later task invalidates a step, mark it `[x]` with a brief inline note, not a deletion.
