@@ -60,7 +60,7 @@ Break the work into **5–15 atomic, ordered todos**. Each todo must satisfy all
 - Keep each todo under 15 words
 - If a step needs a long explanation, it is two steps, not one
 
-**If decomposition yields more than 15 steps**, stop and propose splitting into two plans before writing any file. Name the split point and the two plan titles, then ask the user which to tackle first.
+**If decomposition yields more than 15 steps**, stop and propose splitting into two plans before writing any file. Name the split point and the two plan titles, then ask the user which to tackle first. Before stopping, preserve already-gathered context (file paths, findings, constraints) in the `## Notes` of the first child plan draft so it isn't lost if the conversation ends.
 
 ### Type-specific starter shapes
 
@@ -165,7 +165,7 @@ Options:
   [adjust] — modify, add, or remove steps
 ```
 
-Wait for the user's choice before proceeding.
+Wait for the user's choice before proceeding. Any affirmative response (`yes`, `proceed`, `go`, `ok`, `start`) without specifying `[adjust]` is treated as `[start]`.
 
 Once the plan is confirmed and work is complete, the `implement-plan` and `continue-plan` skills handle assist-memory lesson capture automatically. If executing manually, consult the `using-assist-memory` skill to record durable insights after the final todo is done.
 
