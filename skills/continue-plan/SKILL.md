@@ -19,7 +19,7 @@ Resume work on an existing `.plan.md` file, picking up from the first incomplete
 
 1. Run `ls .plans/` and read the frontmatter `status` from each file.
 2. **One `in-progress` plan** → open it automatically.
-3. **Multiple `in-progress` plans** → list them and ask the user which to resume.
+3. **Multiple `in-progress` plans** → list them and ask the user which to resume. Show for each: filename, title, progress (X/N todos done), and created date.
 4. **No `in-progress` plans** → list `not-started` plans and ask which to begin.
 5. **No `in-progress` or `not-started` plans** (all are `complete`, `on-hold`, or `abandoned`) → display "Nothing to resume." with a list of existing plans and their statuses, then suggest running `create-plan` for new work.
 6. If the user named a specific plan or slug, use that directly.
@@ -63,12 +63,15 @@ Show a compact status summary before touching any code:
 Plan: .plans/<filename>
 Type: <type>
 Progress: X/N complete
+Branch: <current git branch> (suggestion: <type>/<slug> if not already on one)
 
 [x] <completed todo>
 [~] <in-progress todo, if any>
 [ ] <next todo>  ← resuming here
 [ ] <remaining>
 ```
+
+If the current branch doesn't match the `<type>/<slug>` pattern, note it — but do not force a branch switch; the user decides.
 
 ---
 
