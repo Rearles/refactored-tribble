@@ -77,7 +77,7 @@ Enforce these structural requirements based on `type`:
 
 ## Step 3 — Write the Plan File
 
-1. **Slug:** Lowercase the task description, replace spaces and punctuation with `-`. Example: `add-email-validation-to-user-registration`
+1. **Slug:** Lowercase the task description; replace spaces and all non-alphanumeric characters with `-`; collapse consecutive `-` into one; strip leading and trailing `-`. Example: `add-email-validation-to-user-registration`
 2. **Hash:** Run `echo "$(date +%s)$$" | shasum -a 256 | cut -c1-8` to generate an 8-char lowercase hex string. (`shasum -a 256` works on both macOS and Linux; `sha256sum` is Linux-only. The `$$` PID reduces same-second collision risk.)
 3. **Scan `.plans/`** for existing plans whose title or slug overlaps with this task. If one is found, offer to extend it instead of creating a duplicate. Reference it in `related:` if creating a new plan anyway.
 4. **Create `.plans/`** in the repo root if it does not exist.
@@ -114,6 +114,11 @@ related: []
 ## Notes
 
 <Rationale, non-obvious constraints, architecture decisions, links to related plans.>
+```
+
+The `related:` field takes an array of `.plan.md` filenames (not full paths, not titles). Example:
+```yaml
+related: ["other-plan_abc12345.plan.md", "yet-another_def67890.plan.md"]
 ```
 
 ### Todo status key
