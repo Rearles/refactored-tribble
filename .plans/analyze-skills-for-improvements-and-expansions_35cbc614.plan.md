@@ -19,7 +19,7 @@ Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, usin
 - [x] Analyze `skills/implement-plan/SKILL.md` — document gaps, edge cases, missing features
 - [x] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
 - [x] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
-- [ ] Research new skills — determine what additional skills would complete the suite
+- [x] Research new skills — determine what additional skills would complete the suite
 - [ ] Synthesize findings into `.plans/skill-improvements-findings.md`
 - [ ] Invoke `create-plan` to generate implementation plan from synthesized findings
 - [ ] Review implementation plan — verify todos are actionable, ordered, and complete
@@ -86,10 +86,17 @@ All four skill files were read upfront in one batch before plan creation (per "B
 - "Durable = still true next month" threshold is arbitrary and unexplained
 - "Never store codebase-specific facts" assumes multi-project use; single-project personal tools benefit from local-specific lessons
 
-**Potential new skills to evaluate:**
-- `review-plan` — audit an existing plan for completeness and correctness before execution
-- `list-plans` — formatted status dashboard for all plans in `.plans/`
-- `archive-plan` — gracefully close or abandon a stale/cancelled plan
+**Potential new skills — evaluated and prioritized:**
+
+High value:
+- `list-plans` — formatted dashboard table: title, type, status, progress (X/N done), created date
+- `archive-plan` — completes lifecycle: prompt for reason, set status to `abandoned`, capture partial insights to memory, link reason in Notes
+- `seed-memory` — bootstrap empty store: detect empty, walk starter lesson categories, help write 3–5 quality initial lessons
+- `audit-memory` — review store for zero-use/stale/duplicate lessons: sort by times_referenced, flag old lessons, identify near-duplicates
+
+Medium value:
+- `split-plan` — executable split procedure: accept plan + split-point, produce two linked plan files, mark original abandoned, wire `related:` links
+- `review-plan` — deep pre-execution audit beyond pre-flight: context accuracy, todo order rationale, conflicts with active plans
 
 **Cross-skill inconsistencies identified:**
 - Commit message format: `implement-plan` specifies todo text as subject; `continue-plan` just says "commit" with no format guidance
