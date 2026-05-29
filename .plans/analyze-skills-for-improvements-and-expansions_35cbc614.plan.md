@@ -18,7 +18,7 @@ Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, usin
 - [x] Analyze `skills/continue-plan/SKILL.md` — document gaps, edge cases, missing features
 - [x] Analyze `skills/implement-plan/SKILL.md` — document gaps, edge cases, missing features
 - [x] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
-- [ ] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
+- [x] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
 - [ ] Research new skills — determine what additional skills would complete the suite
 - [ ] Synthesize findings into `.plans/skill-improvements-findings.md`
 - [ ] Invoke `create-plan` to generate implementation plan from synthesized findings
@@ -92,6 +92,14 @@ All four skill files were read upfront in one batch before plan creation (per "B
 - `archive-plan` — gracefully close or abandon a stale/cancelled plan
 
 **Cross-skill inconsistencies identified:**
-- `implement-plan` and `continue-plan` both commit after each todo; `create-plan` is silent on committing the plan file itself
-- `implement-plan` includes a branch-suggestion pre-flight check; `continue-plan` does not, creating an inconsistency when resuming work on a new machine or branch
-- All four skills carry a `Version: 1.0` metadata field with no upgrade or evolution guidance
+- Commit message format: `implement-plan` specifies todo text as subject; `continue-plan` just says "commit" with no format guidance
+- Lesson capture Step 5 is copy-paste identical in `implement-plan` and `continue-plan` — dual maintenance burden
+- Completion report diverges: `implement-plan` includes "Commits: N"; `continue-plan` does not
+- Structural pre-flight (required todos by type) runs only in `implement-plan`; `continue-plan` has no equivalent — invalid plans bypass all guards if resumed
+- Redundant status update: `continue-plan` selects in-progress plans in Step 1, then Step 4 sets status to in-progress again
+- Memory query step number differs: `create-plan` Step 1, `implement-plan`/`continue-plan` Step 2 — shared pattern hard to internalize
+- Memory consult/capture behavior re-documented in every execution skill instead of delegating to `using-assist-memory` as canonical reference
+- `implement-plan` includes a branch-suggestion pre-flight check; `continue-plan` does not, creating an inconsistency when resuming on a new machine or branch
+- All four skills carry a `Version: 1.0` metadata field with no upgrade path, no Last-Updated, no changelog
+- `create-plan` is silent on committing the plan file itself to git
+- Terminology inconsistency: `implement-plan` calls validation "Pre-flight Check"; `continue-plan` calls its equivalent "Display Status"
