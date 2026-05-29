@@ -2,8 +2,8 @@
 title: "Fix and harden all four existing skills with cross-skill and individual improvements"
 type: "feature"
 created: "2026-05-29"
-status: not-started
-related: ["build-new-skills_885245fe.plan.md"]
+status: abandoned
+related: ["fix-create-plan-and-continue-plan_ffe3910c.plan.md", "fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md", "build-new-skills_885245fe.plan.md"]
 ---
 
 # Fix and Harden Existing Skills
@@ -44,3 +44,5 @@ All findings sourced from `skill-improvements-findings.md`. Sequencing rationale
 The `related:` sibling plan (`build-new-skills_885245fe.plan.md`) should be started after this plan reaches `complete` — new skills should conform to the conventions normalized here.
 
 **Test:** After all todos complete, re-read each skill file to verify the improvements are internally consistent and match the findings document. Verify macOS hash command works: `echo "$(date +%s)$$" | shasum -a 256 | cut -c1-8`.
+
+Archived 2026-05-29. Reason: 22 todos exceeded create-plan's 15-step limit. Split into two compliant plans: `fix-create-plan-and-continue-plan_ffe3910c.plan.md` (10 todos) and `fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md` (12 todos). Use those plans instead.

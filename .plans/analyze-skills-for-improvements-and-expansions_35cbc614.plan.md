@@ -2,7 +2,7 @@
 title: "Analyze skills/ folder and produce an implementation plan for improvements"
 type: "feature"
 created: "2026-05-29"
-status: in-progress
+status: complete
 related: []
 ---
 
@@ -22,7 +22,7 @@ Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, usin
 - [x] Research new skills — determine what additional skills would complete the suite
 - [x] Synthesize findings into `.plans/skill-improvements-findings.md`
 - [x] Invoke `create-plan` to generate implementation plan from synthesized findings
-- [ ] Review implementation plan — verify todos are actionable, ordered, and complete
+- [x] Review implementation plan — verify todos are actionable, ordered, and complete
 
 ## Notes
 
