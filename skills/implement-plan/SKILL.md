@@ -67,6 +67,8 @@ Ready to implement?
 
 If confirmed: create the suggested branch now (`git checkout -b <type>/<slug>`) unless the user explicitly says to use the current branch. If the suggested branch already exists, ask whether to switch to it or continue on the current branch.
 
+If the user says **no**: ask whether to `[adjust]` the plan (modify steps) or `[abort]` (leave the plan as `not-started` and stop).
+
 ---
 
 ## Step 4 — Execute Todos
@@ -135,3 +137,4 @@ Lessons recorded: <N or "none — nothing durable to capture">
 - Never modify code outside the scope of the current todo
 - Commit after each todo so the git log mirrors the plan steps
 - One todo at a time; do not batch or parallelize steps without explicit user instruction
+- If a committed todo breaks existing tests: run `git revert HEAD`, mark the todo `[!]` with a note describing the regression, and stop. Do not proceed to the next todo with a broken baseline.
