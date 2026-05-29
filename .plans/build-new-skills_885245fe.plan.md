@@ -2,7 +2,7 @@
 title: "Build six new skills to complete the planning and memory management suite"
 type: "feature"
 created: "2026-05-29"
-status: in-progress
+status: complete
 related: ["fix-and-harden-existing-skills_7539be5b.plan.md"]
 ---
 
@@ -24,7 +24,7 @@ Findings from `skill-improvements-findings.md` identified six new skills needed 
 - [x] Add `skills/seed-memory/SETUP.md`, `skills/audit-memory/SETUP.md` — symlink instructions
 - [x] Add `skills/split-plan/SETUP.md`, `skills/review-plan/SETUP.md` — symlink instructions
 - [x] Test `list-plans` against current `.plans/` directory — verify output is correct and complete
-- [ ] Test `archive-plan` on a scratch plan — verify abandoned status set and reason recorded
+- [x] Test `archive-plan` on a scratch plan — verify abandoned status set and reason recorded
 
 ## Notes
 
