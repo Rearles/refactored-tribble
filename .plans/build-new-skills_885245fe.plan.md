@@ -16,7 +16,7 @@ Findings from `skill-improvements-findings.md` identified six new skills needed 
 
 - [x] Create `skills/list-plans/SKILL.md` — dashboard table of all .plans/ with status and progress
 - [x] Create `skills/archive-plan/SKILL.md` — set abandoned status, capture partial insights, record reason
-- [ ] Create `skills/seed-memory/SKILL.md` — bootstrap empty store with guided starter lesson creation
+- [x] Create `skills/seed-memory/SKILL.md` — bootstrap empty store with guided starter lesson creation
 - [ ] Create `skills/audit-memory/SKILL.md` — review store for zero-use/stale/duplicate lessons
 - [ ] Create `skills/split-plan/SKILL.md` — split oversized plan at a named point into two linked plans
 - [ ] Create `skills/review-plan/SKILL.md` — deep pre-execution audit beyond implement-plan pre-flight
