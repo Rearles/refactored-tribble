@@ -51,7 +51,7 @@ Only record something if you can answer **yes** to all three:
 
 1. **Reusable** — would this help on a *different, future* task, not just this one?
 2. **Non-obvious** — would a competent engineer *not* already know this, or would it save them real trial-and-error?
-3. **Durable** — will it still be true next month? (Codebase-specific trivia and one-off facts fail this — those belong in a project-conventions tool, not here.)
+3. **Durable** — will it still be true next month? The monthly threshold filters out implementation-specific trivia (a function signature, a version number) while preserving structural insights (how to approach a class of problem). When updating an existing lesson, scan for time-sensitive claims — API versions, deprecated commands, or references to removed code — and update or remove them.
 
 If any answer is no, **don't write a lesson.** Silent restraint is correct and expected. Most individual actions — a routine command, a successful build, a passing test, an ordinary thought step — produce nothing worth saving. That is normal.
 
