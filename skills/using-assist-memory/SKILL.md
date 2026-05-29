@@ -5,6 +5,17 @@ description: Consults the assist-memory MCP server for relevant lessons before s
 
 # Using Assist Memory
 
+## Metadata
+
+| Field | Value |
+|---|---|
+| Version | 1.1 |
+| Updated | 2026-05-29 |
+
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
+
+---
+
 You have an `assist-memory` MCP server: a curated, growing playbook of reusable lessons from past work. This skill encodes two habits that work as a loop:
 
 1. **Consult before you act** — look for relevant lessons before starting.

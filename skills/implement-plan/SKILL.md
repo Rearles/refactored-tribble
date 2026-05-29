@@ -11,7 +11,10 @@ Load a not-started `.plan.md` and execute its todos in order, keeping the file i
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
+| Updated | 2026-05-29 |
+
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
 ---
 

@@ -11,7 +11,10 @@ Produce a `.plan.md` file that breaks work into ordered, atomic todos — each s
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
+| Updated | 2026-05-29 |
+
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
 ---
 
