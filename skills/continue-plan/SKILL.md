@@ -21,7 +21,8 @@ Resume work on an existing `.plan.md` file, picking up from the first incomplete
 2. **One `in-progress` plan** → open it automatically.
 3. **Multiple `in-progress` plans** → list them and ask the user which to resume.
 4. **No `in-progress` plans** → list `not-started` plans and ask which to begin.
-5. If the user named a specific plan or slug, use that directly.
+5. **No `in-progress` or `not-started` plans** (all are `complete`, `on-hold`, or `abandoned`) → display "Nothing to resume." with a list of existing plans and their statuses, then suggest running `create-plan` for new work.
+6. If the user named a specific plan or slug, use that directly.
 
 ---
 
@@ -78,7 +79,7 @@ Pick up at the first `[ ]` (or resume the current `[~]`) todo. For each step:
 1. Flip checkbox to `[~]`, update frontmatter `status` to `in-progress`, save the file
 2. Execute only what the todo specifies — do not touch files or symbols outside its scope
 3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
-4. Commit after each completed todo using the todo text as the commit message subject
+4. Commit after each completed todo using the todo text as the commit message subject (truncate to 72 chars if needed; put the full text in the commit body)
 5. After each commit, display the current plan status:
    ```
    Plan: .plans/<filename>
