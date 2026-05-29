@@ -117,6 +117,7 @@ When all todos reach `[x]`:
 ```
 Plan complete: .plans/<filename>
 Todos: N/N done
+Commits: N
 Lessons recorded: <N or "none — nothing durable to capture">
 ```
 

@@ -24,7 +24,7 @@ Addresses 12 medium/high-priority improvements to `skills/implement-plan/SKILL.m
 - [x] Add lesson aging/updating guidance to `skills/using-assist-memory/SKILL.md` (M5)
 - [x] Extract shared lesson-capture block; replace duplicates in implement/continue with reference (X1)
 - [x] Normalize memory-query to Step 1 in all four execution skills (X2)
-- [ ] Define canonical completion-report format; apply to all execution skills; standardize terminology to "Pre-flight" (X3, X4)
+- [x] Define canonical completion-report format; apply to all execution skills; standardize terminology to "Pre-flight" (X3, X4)
 - [ ] Add `updated:` field and versioning protocol to all four skill metadata tables (X5, X6)
 - [ ] Test all four SKILL.md files — verify all findings I1–I7, M1–M5, X1–X6 are addressed
 
