@@ -19,7 +19,7 @@ Findings from `skill-improvements-findings.md` identified six new skills needed 
 - [x] Create `skills/seed-memory/SKILL.md` — bootstrap empty store with guided starter lesson creation
 - [x] Create `skills/audit-memory/SKILL.md` — review store for zero-use/stale/duplicate lessons
 - [x] Create `skills/split-plan/SKILL.md` — split oversized plan at a named point into two linked plans
-- [ ] Create `skills/review-plan/SKILL.md` — deep pre-execution audit beyond implement-plan pre-flight
+- [x] Create `skills/review-plan/SKILL.md` — deep pre-execution audit beyond implement-plan pre-flight
 - [ ] Add `skills/list-plans/SETUP.md`, `skills/archive-plan/SETUP.md` — symlink instructions
 - [ ] Add `skills/seed-memory/SETUP.md`, `skills/audit-memory/SETUP.md` — symlink instructions
 - [ ] Add `skills/split-plan/SETUP.md`, `skills/review-plan/SETUP.md` — symlink instructions
