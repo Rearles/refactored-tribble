@@ -36,7 +36,8 @@ Skip it for trivial one-shots (a single-line edit, a factual lookup, casual chat
 - Read the returned lessons and let them shape your approach. Don't recite them at the user unless asked — just apply them.
 - When a lesson actually changes what you do, call `memory_record_used({ id })`. This is how we learn which lessons pay rent and which are dead weight.
 - If `memory_relevant_lessons` returns nothing: proceed as normal. Note the absence in your reasoning and continue — do not halt or ask the user. An empty result is expected on a fresh install or for tasks the system hasn't seen before.
-- If a lesson is now wrong or incomplete, don't just ignore it — fix it (see Part 2's update rule). A stale lesson left in place corrupts future retrievals.
+- If a lesson is now wrong or clearly outdated, don't ignore it — update or delete it (see Part 2). A stale lesson left in place corrupts future retrievals.
+- If a lesson recommends approach X but the current codebase consistently uses approach Y: treat Y as ground truth. Update the lesson to reflect current reality rather than following outdated advice.
 
 ---
 
@@ -61,6 +62,7 @@ If any answer is no, **don't write a lesson.** Silent restraint is correct and e
 **Before adding, always search first.** A new lesson that overlaps an existing one should *refine the existing one*, not duplicate it.
 
 1. `memory_search_lessons({ query: "<the topic/insight>" })`
+   - Use 3–5 content words from the insight's core claim. Avoid generic verbs (`fix`, `update`, `use`) — prefer the specific noun or concept (`sha256sum`, `branch creation`, `pre-flight`). A precise query prevents false negatives that lead to silent duplicates.
 2. If a closely related lesson exists → `memory_update_lesson` to sharpen, extend, or correct it. Prefer this.
 3. Only if nothing relevant exists → `memory_add_lesson`.
 

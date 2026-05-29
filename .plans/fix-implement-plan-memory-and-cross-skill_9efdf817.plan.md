@@ -20,7 +20,7 @@ Addresses 12 medium/high-priority improvements to `skills/implement-plan/SKILL.m
 - [x] Add commit-subject truncation rule and environment pre-check to `skills/implement-plan/SKILL.md` (I5, I7)
 - [x] Fix pre-flight todo matching to be intent-based in `skills/implement-plan/SKILL.md` (I6)
 - [x] Add zero-results guidance and tool reference section to `skills/using-assist-memory/SKILL.md` (M1, M2)
-- [ ] Add conflicting-lesson and dedup-query guidance to `skills/using-assist-memory/SKILL.md` (M3, M4)
+- [x] Add conflicting-lesson and dedup-query guidance to `skills/using-assist-memory/SKILL.md` (M3, M4)
 - [ ] Add lesson aging/updating guidance to `skills/using-assist-memory/SKILL.md` (M5)
 - [ ] Extract shared lesson-capture block; replace duplicates in implement/continue with reference (X1)
 - [ ] Normalize memory-query to Step 1 in all four execution skills (X2)
