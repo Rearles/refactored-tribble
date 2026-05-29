@@ -132,6 +132,8 @@ Update the frontmatter `status` field as work progresses:
 | `not-started` | Plan created, no todo started yet |
 | `in-progress` | First todo flipped to `[~]` or `[x]` |
 | `complete` | All todos are `[x]` |
+| `on-hold` | Work paused indefinitely; intent to resume later |
+| `abandoned` | Plan will not be completed; document reason in `## Notes` |
 
 ---
 

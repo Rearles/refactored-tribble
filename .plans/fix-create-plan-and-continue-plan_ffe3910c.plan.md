@@ -15,7 +15,7 @@ Addresses 10 medium/high-priority improvements to `skills/create-plan/SKILL.md` 
 ## Todos
 
 - [x] Fix `skills/create-plan/SKILL.md` — replace `sha256sum` with `shasum -a 256` (C1)
-- [ ] Add `abandoned`/`on-hold` to `skills/create-plan/SKILL.md` lifecycle table (C2)
+- [x] Add `abandoned`/`on-hold` to `skills/create-plan/SKILL.md` lifecycle table (C2)
 - [ ] Add git-commit guidance for plan file to `skills/create-plan/SKILL.md` (C3, C4)
 - [ ] Clarify `related:` format and slug algorithm in `skills/create-plan/SKILL.md` (C5, C6)
 - [ ] Add split-context-preservation and implicit-confirm guidance to `skills/create-plan/SKILL.md` (C7, C8)
