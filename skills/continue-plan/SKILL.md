@@ -64,6 +64,18 @@ Pick up at the first `[ ]` (or resume the current `[~]`) todo. For each step:
 2. Execute only what the todo specifies — do not touch files or symbols outside its scope
 3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
 4. Commit after each completed todo using the todo text as the commit message subject
+5. After each commit, display the current plan status:
+   ```
+   Plan: .plans/<filename>
+   Type: <type>
+   Progress: X/N complete
+
+   [x] <completed todo>
+   ...
+   [ ] <next todo>  ← up next
+   [ ] <remaining todos>
+   ```
+   Show all todos — completed, in-progress, and remaining — so the user can see the full picture at a glance.
 
 If a todo is ambiguous, pause and ask — do not guess and proceed.
 
@@ -98,6 +110,15 @@ Lessons recorded: <N or "none — nothing durable to capture">
 
 - The plan file is the source of truth — keep checkboxes and `status` in sync at every step
 - Never modify code outside the scope of the current todo
-- On a `[!]` block you cannot resolve: report it and stop; do not skip ahead
+- On a `[!]` block you cannot resolve, report it using this format and stop; do not skip ahead:
+  ```
+  Blocked: .plans/<filename>
+  Todo:    <blocked todo text>
+  Reason:  <why it cannot proceed>
+  Suggested next steps:
+    - <e.g. open a GitHub issue and link it here>
+    - <e.g. modify the todo's scope to unblock>
+    - <e.g. ask the user for a decision>
+  ```
 - For `migration` plans: confirm a rollback todo exists before starting
 - For `bugfix` plans: confirm a repro todo and a regression-test todo exist before starting
