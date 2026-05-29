@@ -2,7 +2,7 @@
 title: "Build six new skills to complete the planning and memory management suite"
 type: "feature"
 created: "2026-05-29"
-status: not-started
+status: in-progress
 related: ["fix-and-harden-existing-skills_7539be5b.plan.md"]
 ---
 
@@ -14,7 +14,7 @@ Findings from `skill-improvements-findings.md` identified six new skills needed 
 
 ## Todos
 
-- [ ] Create `skills/list-plans/SKILL.md` — dashboard table of all .plans/ with status and progress
+- [x] Create `skills/list-plans/SKILL.md` — dashboard table of all .plans/ with status and progress
 - [ ] Create `skills/archive-plan/SKILL.md` — set abandoned status, capture partial insights, record reason
 - [ ] Create `skills/seed-memory/SKILL.md` — bootstrap empty store with guided starter lesson creation
 - [ ] Create `skills/audit-memory/SKILL.md` — review store for zero-use/stale/duplicate lessons
