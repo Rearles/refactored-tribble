@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /home/user/refactored-tribble/.claude/scripts/session-start.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "mcpServers": {
+    "assist-memory": {
+      "command": "node",
+      "args": ["/home/user/refactored-tribble/mcp-servers/assist-memory/dist/index.js"]
+    }
+  }
+}
