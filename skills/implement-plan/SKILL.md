@@ -43,16 +43,16 @@ Apply returned lessons to your approach. Call `memory_record_used({ id })` for e
 
 ## Step 3 — Pre-flight Check
 
-Validate that the plan has the required structural todos for its type:
+Validate that the plan has the required structural todos for its type. Match by **intent**, not by keyword — a todo whose purpose is to reproduce the bug counts even if it doesn't say "Reproduce":
 
-| Plan type | Required todos |
+| Plan type | Required todo purpose |
 |---|---|
-| `bugfix` | At least one `Reproduce` todo AND one `Test` (regression) todo |
-| `migration` | At least one `Rollback` or `Undo` todo |
-| `refactor` | At least one `Verify` or `Test` todo |
-| `feature` | At least one `Test` todo |
+| `bugfix` | One todo whose purpose is to **reproduce** the bug (e.g. add a failing test, write a repro script) AND one whose purpose is a **regression test** (e.g. "confirm fix holds", "add regression coverage") |
+| `migration` | One todo whose purpose is to **roll back or undo** the migration |
+| `refactor` | One todo whose purpose is to **verify behaviour is unchanged** (tests green) |
+| `feature` | One todo whose purpose is to **test the new behaviour** |
 
-If a required todo is missing, flag it and ask the user to add it before proceeding.
+If a required-purpose todo is missing, flag it and ask the user to add it before proceeding.
 
 **Environment check:** Before presenting the pre-flight summary, verify the working tree is clean (`git status`) and, if tests exist, that they pass. If the baseline is already broken, stop with a `[!]` note — proceeding would mask regressions from the plan's changes.
 
