@@ -2,7 +2,7 @@
 title: "Fix skills/implement-plan and skills/using-assist-memory, apply cross-skill normalization"
 type: "feature"
 created: "2026-05-29"
-status: in-progress
+status: complete
 related: ["fix-create-plan-and-continue-plan_ffe3910c.plan.md", "build-new-skills_885245fe.plan.md", "skill-improvements-findings.md"]
 ---
 
@@ -26,7 +26,7 @@ Addresses 12 medium/high-priority improvements to `skills/implement-plan/SKILL.m
 - [x] Normalize memory-query to Step 1 in all four execution skills (X2)
 - [x] Define canonical completion-report format; apply to all execution skills; standardize terminology to "Pre-flight" (X3, X4)
 - [x] Add `updated:` field and versioning protocol to all four skill metadata tables (X5, X6)
-- [ ] Test all four SKILL.md files — verify all findings I1–I7, M1–M5, X1–X6 are addressed
+- [x] Test all four SKILL.md files — verify all findings I1–I7, M1–M5, X1–X6 are addressed
 
 ## Notes
 
