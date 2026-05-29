@@ -35,6 +35,7 @@ Skip it for trivial one-shots (a single-line edit, a factual lookup, casual chat
 **Then:**
 - Read the returned lessons and let them shape your approach. Don't recite them at the user unless asked — just apply them.
 - When a lesson actually changes what you do, call `memory_record_used({ id })`. This is how we learn which lessons pay rent and which are dead weight.
+- If `memory_relevant_lessons` returns nothing: proceed as normal. Note the absence in your reasoning and continue — do not halt or ask the user. An empty result is expected on a fresh install or for tasks the system hasn't seen before.
 - If a lesson is now wrong or incomplete, don't just ignore it — fix it (see Part 2's update rule). A stale lesson left in place corrupts future retrievals.
 
 ---
@@ -110,3 +111,20 @@ work happens                                  │
 ```
 
 This is how the memory expands without rotting: every task reads from it, and only the durable, deduplicated insights flow back in.
+
+---
+
+## Tool Reference
+
+All available assist-memory MCP tools:
+
+| Tool | Purpose |
+|------|---------|
+| `memory_relevant_lessons` | Find lessons relevant to a task description (use at task start) |
+| `memory_record_used` | Increment use counter on a lesson you applied |
+| `memory_search_lessons` | Full-text search across all lessons (use before adding to dedup) |
+| `memory_add_lesson` | Store a new lesson (only after searching for duplicates) |
+| `memory_update_lesson` | Update an existing lesson (preferred over adding a duplicate) |
+| `memory_get_lesson` | Fetch a single lesson by ID |
+| `memory_list_lessons` | List all lessons (useful for auditing the store) |
+| `memory_delete_lesson` | Delete a lesson by ID |
