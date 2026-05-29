@@ -15,7 +15,7 @@ Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, usin
 ## Todos
 
 - [x] Analyze `skills/create-plan/SKILL.md` — document gaps, edge cases, missing features
-- [ ] Analyze `skills/continue-plan/SKILL.md` — document gaps, edge cases, missing features
+- [x] Analyze `skills/continue-plan/SKILL.md` — document gaps, edge cases, missing features
 - [ ] Analyze `skills/implement-plan/SKILL.md` — document gaps, edge cases, missing features
 - [ ] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
 - [ ] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
@@ -47,9 +47,17 @@ All four skill files were read upfront in one batch before plan creation (per "B
 - Hash collision risk: `date +%s` is second-precision; two plans created same second collide after creation
 
 `continue-plan`:
-- No explicit escalation path when a `[!]` blocked todo cannot be resolved
+- No explicit escalation path when a `[!]` blocked todo cannot be resolved; "report it and stop" is undefined
 - No guidance for plan files modified externally (outside the skill's own edits)
 - Missing branch-suggestion step that `implement-plan` includes in its pre-flight
+- No structural validation on resume (implement-plan checks for required Test/Reproduce/Rollback todos; continue-plan skips this)
+- No commit message format specified (implement-plan says use todo text as subject; continue-plan is silent)
+- "All plans complete" case unhandled in Step 1
+- Multi-in-progress list format unspecified — "list them and ask" doesn't say what info to show
+- No validation of inconsistent plan state (status: not-started with some [x] todos)
+- No "what changed since last session" guidance — no prompt to check git log/diff before resuming
+- Lesson capture step is copy-paste of implement-plan — dual maintenance burden
+- No stale-plan handling for plans in-progress for weeks with no re-validation of assumptions
 
 `implement-plan`:
 - Branch creation is "suggested" in pre-flight but not enforced — creates ambiguity
