@@ -16,7 +16,7 @@ Addresses 12 medium/high-priority improvements to `skills/implement-plan/SKILL.m
 
 - [x] Clarify branch-creation behavior in `skills/implement-plan/SKILL.md` pre-flight (I1)
 - [x] Add rollback guidance and post-"no" behavior to `skills/implement-plan/SKILL.md` (I2, I3)
-- [ ] Add mid-todo scope-discovery procedure to `skills/implement-plan/SKILL.md` (I4)
+- [x] Add mid-todo scope-discovery procedure to `skills/implement-plan/SKILL.md` (I4)
 - [ ] Add commit-subject truncation rule and environment pre-check to `skills/implement-plan/SKILL.md` (I5, I7)
 - [ ] Fix pre-flight todo matching to be intent-based in `skills/implement-plan/SKILL.md` (I6)
 - [ ] Add zero-results guidance and tool reference section to `skills/using-assist-memory/SKILL.md` (M1, M2)

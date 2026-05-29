@@ -97,6 +97,7 @@ Work through each `[ ]` todo in order:
 - Do not implement beyond the current todo's scope
 - If a todo is ambiguous, pause and ask — do not guess
 - On a `[!]` block you cannot resolve: report it and stop; do not skip ahead
+- If execution reveals a todo needs to be split (scope is larger than expected): stop, mark it `[!]` with a note explaining the split needed, use `create-plan` to define the missing sub-todos as a new linked plan, then ask the user how to proceed
 
 ---
 
