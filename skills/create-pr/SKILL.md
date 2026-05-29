@@ -1,20 +1,20 @@
 ---
 name: create-pr
-description: Push the current branch to GitHub when it's missing from the remote or has unpushed commits, then open a pull request from it to the repository's default branch. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch up on GitHub and reviewed.
+description: Commit any uncommitted or untracked changes on the current branch, push it to GitHub with upstream set to origin, then open a pull request to the repository's default branch. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch committed, pushed, and up for review on GitHub.
 ---
 
 # Create PR
 
-Get the current branch onto GitHub and open a pull request against the default branch — pushing only when the branch is missing from the remote or has commits that aren't there yet.
+Commit any pending work on the current branch, push it to GitHub with upstream set to `origin`, and open a pull request against the repository's default branch.
 
 ## Metadata
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 2.0 |
 | Updated | 2026-05-29 |
 
-Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`.
 
 ---
 
@@ -24,11 +24,11 @@ First, query assist-memory for relevant lessons:
 
 ```
 memory_relevant_lessons({
-  task_description: "push the current branch and open a GitHub pull request"
+  task_description: "commit pending changes, push the branch, and open a GitHub pull request"
 })
 ```
 
-Apply returned lessons (e.g. a repo's PR conventions or a known `gh` gotcha). Call `memory_record_used({ id })` for each lesson that shapes your decisions.
+Apply returned lessons (e.g. a repo's PR/commit conventions or a known `gh` gotcha). Call `memory_record_used({ id })` for each lesson that shapes your decisions.
 
 Then verify the environment and capture the basics. Stop with a clear message if any check fails:
 
@@ -56,42 +56,45 @@ gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
 # Fallback (no gh / offline): git symbolic-ref --short refs/remotes/origin/HEAD  → strip the "origin/" prefix
 ```
 
-**Guard:** if `$BRANCH` equals `$DEFAULT`, stop — you do not open a PR from the default branch to itself. Tell the user to create a feature branch first (`git checkout -b <name>`).
+**Guard:** if `$BRANCH` equals `$DEFAULT`, stop — you do not commit straight onto, or open a PR from, the default branch. Tell the user to create a feature branch first (`git checkout -b <name>`).
 
 ---
 
-## Step 3 — Analyze Sync State
+## Step 3 — Analyze Working-Tree & Sync State
 
-Refresh remote-tracking refs, then determine exactly what (if anything) needs pushing:
+Refresh remote-tracking refs, then take stock of both uncommitted work and what needs pushing:
 
 ```bash
 git fetch origin --quiet
 
+# Uncommitted/untracked changes — these WILL be committed (message drafted in Step 4)
+git status --porcelain          # any output ⇒ there is work to commit
+git diff                        # unstaged changes to review
+git diff --cached               # already-staged changes to review
+
 # Is the branch on GitHub at all?
 git ls-remote --heads origin "$BRANCH"          # empty output ⇒ branch missing from GitHub
 
-# How many local commits aren't on the remote branch? (only meaningful if it exists)
+# Local commits not yet on the remote branch (only meaningful if it exists)
 git rev-list --count origin/"$BRANCH"..HEAD 2>/dev/null
 
-# How many commits would the PR contain?
-git rev-list --count "$DEFAULT".."$BRANCH"      # 0 ⇒ nothing to PR
-
-# Working-tree changes (informational — this skill pushes commits, not uncommitted work)
-git status --porcelain
+# Commits already on the branch vs the base
+git rev-list --count "$DEFAULT".."$BRANCH"
 ```
 
-Classify the branch into exactly one push case:
-- **Missing from GitHub** → will `git push -u origin "$BRANCH"`.
-- **Present with N unpushed commits** → will `git push`.
-- **Present and fully in sync** → no push needed; proceed straight to the PR.
+**Analyze the working tree.** Read `git status --porcelain` and the diffs to understand what changed (modified, added, deleted, untracked) and plan to **commit all of it**. `git add -A` stages tracked changes *and* untracked files while still honoring `.gitignore`. Scan the list for anything that should not be committed — secrets, credentials, build artifacts, or large files not covered by `.gitignore`. If you spot such a file, surface it in Step 5 and exclude it (`git add <paths>`) rather than committing blindly.
 
-Stop / warn conditions:
-- **0 commits between `$DEFAULT` and `$BRANCH`** → nothing to open a PR for; report and stop.
-- **Uncommitted changes present** → do NOT auto-commit. Warn the user they won't be included and ask whether to continue with only what's committed.
+Then classify what this run will do:
+- **Pending changes present** → will create a commit, then push.
+- **No pending changes, branch missing from GitHub** → will push the existing commits.
+- **No pending changes, branch present with N unpushed commits** → will push.
+- **No pending changes, branch present and fully in sync** → nothing to push.
+
+**Stop condition:** if there are **no pending changes** *and* `git rev-list --count "$DEFAULT".."$BRANCH"` is `0` *and* no open PR already exists, there is nothing to open a PR for — report and stop.
 
 ---
 
-## Step 4 — Check for an Existing PR, Otherwise Draft One
+## Step 4 — Check for an Existing PR, Then Draft the Commit & PR Content
 
 First, check whether an open PR already exists for this branch:
 
@@ -99,24 +102,32 @@ First, check whether an open PR already exists for this branch:
 gh pr list --head "$BRANCH" --state open --json number,url --jq '.[0]'
 ```
 
-- **A PR already exists** → do not create a new one. The plan becomes "push the missing commits to update the existing PR." Note its number and URL for the report.
-- **No PR exists** → draft the PR content. Read the commits and the diff, then write the title and body yourself:
+- **A PR already exists** → you will not create a new one; the commit + push will update it. Note its number and URL for the report.
+- **No PR exists** → you will create one after pushing.
 
-```bash
-git log --oneline "$DEFAULT".."$BRANCH"
-git diff "$DEFAULT"..."$BRANCH"
-```
+Draft the content you'll need:
 
-Write a concise, imperative **title** (≤ ~70 chars) summarizing the change, and a **body** with:
-- **Summary** — what changed and why (1–3 sentences or bullets).
-- **Changes** — notable edits, grouped if there are several.
-- **Test plan** — how it was or should be verified (omit only if genuinely N/A).
+1. **Commit message** — only if Step 3 found pending changes. Write a concise, imperative subject (≤ ~70 chars) plus a short body describing *what* changed and *why*, based on the working-tree diff. End it with the Claude Code co-author trailer (match the repo's existing commit style):
+   ```
+   Co-Authored-By: Claude <noreply@anthropic.com>
+   ```
+2. **PR title & body** — only if creating a new PR. Read the full set of changes that will land on the branch (already-committed *plus* the changes you're about to commit) and write them yourself:
 
-End the body with:
+   ```bash
+   git log --oneline "$DEFAULT".."$BRANCH"     # already-committed history
+   git diff "$DEFAULT"...HEAD                    # committed diff vs base
+   git diff                                      # plus the pending changes about to be committed
+   ```
 
-```
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-```
+   Write an imperative **title** (≤ ~70 chars) and a **body** with:
+   - **Summary** — what changed and why (1–3 sentences or bullets).
+   - **Changes** — notable edits, grouped if there are several.
+   - **Test plan** — how it was or should be verified (omit only if genuinely N/A).
+
+   End the body with:
+   ```
+   🤖 Generated with [Claude Code](https://claude.com/claude-code)
+   ```
 
 ---
 
@@ -126,9 +137,11 @@ Present a single confirmation summarizing everything before any outward-facing a
 
 ```
 Branch:   <branch>  →  <default>
-Push:     <"create branch on origin" | "N commit(s)" | "nothing — already in sync">
+Commit:   <"N file(s): <list>" | "nothing to commit">
+          message: <commit subject>
+Push:     <"create branch on origin (set upstream)" | "N commit(s)" | "nothing — already in sync">
 PR:       <"create new" | "update existing #<n> (<url>)">
-Title:    <proposed title>
+Title:    <proposed PR title>
 Body:
   <proposed body preview>
 
@@ -136,7 +149,7 @@ Proceed? [yes / edit / no]
 ```
 
 Wait for the user's response:
-- **`edit`** → revise the title, body, or scope and re-show the summary.
+- **`edit`** → revise the commit message, the files to include, the PR title/body, or scope, and re-show the summary.
 - Any affirmative (`yes`, `y`, `go`, `proceed`) → execute Step 6.
 - **`no`** → stop without making any changes.
 
@@ -147,12 +160,15 @@ Wait for the user's response:
 Run only the actions the plan called for, in order:
 
 ```bash
-# 1) Push — only if needed
-git push -u origin "$BRANCH"     # branch was missing from GitHub
-# — or —
-git push                          # branch existed with unpushed commits
+# 1) Commit pending work — only if Step 3 found changes
+git add -A                       # stages tracked + untracked, honoring .gitignore
+#   (or `git add <paths>` to exclude anything flagged in Step 5)
+git commit -F "$COMMIT_MSG_FILE" # use the approved message (write it to a temp file first)
 
-# 2) Create the PR — skip if updating an existing one
+# 2) Push the branch, setting upstream to origin
+git push -u origin "$BRANCH"     # creates the remote branch if missing; sets/updates upstream
+
+# 3) Create the PR — skip if updating an existing one
 BODY_FILE=$(mktemp)
 # …write the approved body into "$BODY_FILE"…
 gh pr create --base "$DEFAULT" --head "$BRANCH" --title "<approved title>" --body-file "$BODY_FILE"
@@ -167,16 +183,17 @@ If `git push` is **rejected** (the remote has commits you don't), stop and repor
 
 ## Step 7 — Capture Lessons
 
-If creating this PR surfaced a **reusable, non-obvious, durable** insight (a repo's PR conventions, a recurring `gh` or push gotcha), record it via the Lesson Capture Procedure in the `using-assist-memory` skill — search first to dedup, then prefer `memory_update_lesson` over `memory_add_lesson`. Most runs produce nothing worth saving; that restraint is expected.
+If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/commit conventions, a recurring `gh` or push gotcha), record it via the Lesson Capture Procedure in the `using-assist-memory` skill — search first to dedup, then prefer `memory_update_lesson` over `memory_add_lesson`. Most runs produce nothing worth saving; that restraint is expected.
 
 ---
 
 ## Guidelines
 
-- Push **only** when the branch is missing from GitHub or has unpushed commits — never re-push a branch that's already in sync.
-- Never force-push, and never auto-commit working-tree changes — surface both situations to the user instead.
-- Never open a PR from the default branch to itself; always guard on `$BRANCH != $DEFAULT`.
-- If an open PR already exists for the branch, update it by pushing; do not create a duplicate.
+- Commit pending work as part of the flow, but **never sweep in files that should be ignored** — review the staged list and respect `.gitignore`; exclude secrets, credentials, and build artifacts.
+- Always push with `git push -u origin "$BRANCH"` so the branch's upstream is set to `origin`; skip the push only when there is genuinely nothing new (no pending changes and already in sync).
+- Never force-push. If a push is rejected, surface it and let the user reconcile — do not `--force`.
+- Never commit onto, or open a PR from, the default branch; always guard on `$BRANCH != $DEFAULT`.
+- If an open PR already exists for the branch, the commit + push updates it; do not create a duplicate.
 - Assume the remote is `origin`; if `git remote` shows a different name, substitute it throughout.
 - The PR base is always the repository's default branch resolved from GitHub — never assumed to be `main`.
-- All outward-facing actions happen in Step 6 after a single confirmation; Steps 1–4 are read-only analysis.
+- All mutating actions (commit, push, PR) happen in Step 6 after a single confirmation; Steps 1–4 are read-only analysis.
