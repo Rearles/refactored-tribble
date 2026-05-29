@@ -29,6 +29,8 @@ Resume work on an existing `.plan.md` file, picking up from the first incomplete
 
 ## Step 2 — Query Assist Memory
 
+> Memory query is Step 2 here (not Step 1) because the plan title — used as `task_description` — must be known first. The effect is the same as in `create-plan`: memory is consulted before any work begins.
+
 Before resuming any work, call:
 
 ```
