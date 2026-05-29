@@ -82,6 +82,12 @@ Enforce these structural requirements based on `type`:
 3. **Scan `.plans/`** for existing plans whose title or slug overlaps with this task. If one is found, offer to extend it instead of creating a duplicate. Reference it in `related:` if creating a new plan anyway.
 4. **Create `.plans/`** in the repo root if it does not exist.
 5. **Write** `.plans/<slug>_<hash>.plan.md` using the template below.
+6. **Commit the plan file:**
+   ```bash
+   git add .plans/<slug>_<hash>.plan.md
+   git commit -m "Create plan: <title>"
+   ```
+   For shared/team repos, commit `.plans/` so collaborators can see it. For personal scratch work where plans shouldn't be tracked, add `.plans/` to `.gitignore` instead.
 
 ### Plan file template
 
