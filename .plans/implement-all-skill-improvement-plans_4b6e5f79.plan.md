@@ -2,7 +2,7 @@
 title: "Sequentially implement all three skill improvement plans"
 type: "feature"
 created: "2026-05-29"
-status: in-progress
+status: complete
 related: ["fix-create-plan-and-continue-plan_ffe3910c.plan.md", "fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md", "build-new-skills_885245fe.plan.md"]
 ---
 
@@ -16,7 +16,7 @@ Three child plans exist in `.plans/` from the skills analysis work. They must be
 
 - [x] Invoke `implement-plan` on `.plans/fix-create-plan-and-continue-plan_ffe3910c.plan.md`
 - [x] Invoke `implement-plan` on `.plans/fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md`
-- [~] Invoke `implement-plan` on `.plans/build-new-skills_885245fe.plan.md`
+- [x] Invoke `implement-plan` on `.plans/build-new-skills_885245fe.plan.md`
 
 ## Notes
 
