@@ -2,7 +2,7 @@
 title: "Fix and harden skills/create-plan and skills/continue-plan"
 type: "feature"
 created: "2026-05-29"
-status: in-progress
+status: complete
 related: ["fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md", "build-new-skills_885245fe.plan.md", "skill-improvements-findings.md"]
 ---
 
@@ -24,7 +24,7 @@ Addresses 10 medium/high-priority improvements to `skills/create-plan/SKILL.md` 
 - [x] Add commit-message format and "all complete" case to `skills/continue-plan/SKILL.md` (R3, R4)
 - [x] Add multi-in-progress display spec and branch-suggestion note to `skills/continue-plan/SKILL.md` (R5, R7)
 - [x] Fix redundant status update guard and inconsistent-state detection in `skills/continue-plan/SKILL.md` (R6, R10)
-- [ ] Test both SKILL.md files — verify all findings C1–C8 and R1–R7/R10 are addressed
+- [x] Test both SKILL.md files — verify all findings C1–C8 and R1–R7/R10 are addressed
 
 ## Notes
 
