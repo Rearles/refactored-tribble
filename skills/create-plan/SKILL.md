@@ -17,16 +17,27 @@ Produce a `.plan.md` file that breaks work into ordered, atomic todos — each s
 
 ## Step 1 — Gather Context
 
-Before writing anything, resolve these four questions:
+First, query assist-memory for relevant lessons:
+
+```
+memory_relevant_lessons({
+  task_description: "<one sentence describing the task>"
+})
+```
+
+Apply returned lessons to the plan structure. Call `memory_record_used({ id })` for each lesson that shapes your decisions.
+
+Before writing anything, resolve these five questions:
 
 - **Goal:** What is the user trying to accomplish? (one sentence)
+- **Type:** `feature` | `bugfix` | `refactor` | `migration`
 - **Repo/project:** Which codebase, branch, or monorepo package?
 - **Affected surface:** Which files, modules, classes, functions, or DB tables?
 - **Constraints:** Existing patterns, naming conventions, forbidden approaches?
 
 Read the relevant files now — not during execution. Each todo must be self-contained; the executor should not need to re-derive context from scratch.
 
-If reading files doesn't answer all four questions, **ask 1–2 targeted clarifying questions** before proceeding. One round of questions upfront is cheaper than correcting a mis-scoped plan later. Do not guess at ambiguous requirements.
+If reading files doesn't answer all five questions, **ask 1–2 targeted clarifying questions** before proceeding. One round of questions upfront is cheaper than correcting a mis-scoped plan later. Do not guess at ambiguous requirements.
 
 ---
 
@@ -51,6 +62,17 @@ Break the work into **5–15 atomic, ordered todos**. Each todo must satisfy all
 
 **If decomposition yields more than 15 steps**, stop and propose splitting into two plans before writing any file. Name the split point and the two plan titles, then ask the user which to tackle first.
 
+### Type-specific starter shapes
+
+Enforce these structural requirements based on `type`:
+
+| Type | Required first todo | Required last todo |
+|---|---|---|
+| `bugfix` | `Reproduce` — add a failing test or repro script | `Test` — convert the repro into a regression test |
+| `migration` | `Audit` — list all affected rows/files before changing | `Rollback` — document or script the undo path |
+| `refactor` | `Map` — identify leaf dependencies before touching shared code | `Verify` — confirm behaviour unchanged (tests green) |
+| `feature` | *(no constraint)* | `Test` — add tests covering the new behaviour |
+
 ---
 
 ## Step 3 — Write the Plan File
@@ -66,6 +88,7 @@ Break the work into **5–15 atomic, ordered todos**. Each todo must satisfy all
 ```markdown
 ---
 title: "<one-sentence task description>"
+type: "<feature | bugfix | refactor | migration>"
 created: "<ISO 8601 date, e.g. 2026-05-29>"
 status: not-started
 related: []
@@ -130,6 +153,8 @@ Options:
 ```
 
 Wait for the user's choice before proceeding.
+
+Once the plan is confirmed and work is complete, the `implement-plan` and `continue-plan` skills handle assist-memory lesson capture automatically. If executing manually, consult the `using-assist-memory` skill to record durable insights after the final todo is done.
 
 ---
 

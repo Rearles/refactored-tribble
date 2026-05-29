@@ -1,0 +1,103 @@
+---
+name: continue-plan
+description: Resume an in-progress or not-started implementation plan from .plans/. Displays remaining todos, picks up from the first incomplete step, and updates the plan file to track progress. Use when returning to a paused task or checking what remains on an active plan.
+---
+
+# Continue Plan
+
+Resume work on an existing `.plan.md` file, picking up from the first incomplete todo and keeping the file in sync as progress is made.
+
+## Metadata
+
+| Field | Value |
+|---|---|
+| Version | 1.0 |
+
+---
+
+## Step 1 — Find the Active Plan
+
+1. Run `ls .plans/` and read the frontmatter `status` from each file.
+2. **One `in-progress` plan** → open it automatically.
+3. **Multiple `in-progress` plans** → list them and ask the user which to resume.
+4. **No `in-progress` plans** → list `not-started` plans and ask which to begin.
+5. If the user named a specific plan or slug, use that directly.
+
+---
+
+## Step 2 — Query Assist Memory
+
+Before resuming any work, call:
+
+```
+memory_relevant_lessons({
+  task_description: "<plan title from frontmatter>"
+})
+```
+
+Apply returned lessons to your approach. Call `memory_record_used({ id })` for any lesson that changes what you do. Do not recite lessons to the user — just apply them.
+
+---
+
+## Step 3 — Display Status
+
+Show a compact status summary before touching any code:
+
+```
+Plan: .plans/<filename>
+Type: <type>
+Progress: X/N complete
+
+[x] <completed todo>
+[~] <in-progress todo, if any>
+[ ] <next todo>  ← resuming here
+[ ] <remaining>
+```
+
+---
+
+## Step 4 — Execute from Next Todo
+
+Pick up at the first `[ ]` (or resume the current `[~]`) todo. For each step:
+
+1. Flip checkbox to `[~]`, update frontmatter `status` to `in-progress`, save the file
+2. Execute only what the todo specifies — do not touch files or symbols outside its scope
+3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
+4. Commit after each completed todo using the todo text as the commit message subject
+
+If a todo is ambiguous, pause and ask — do not guess and proceed.
+
+---
+
+## Step 5 — Capture Lessons (using-assist-memory)
+
+When all todos reach `[x]`:
+
+1. Update frontmatter `status` to `complete`
+2. For each non-obvious, reusable insight gained during the work, apply the dedup rule:
+   ```
+   memory_search_lessons({ query: "<topic of the insight>" })
+   ```
+   - Existing overlap found → `memory_update_lesson` to sharpen it (preferred)
+   - Nothing similar → `memory_add_lesson`
+3. Only capture if the lesson clears the bar: **reusable**, **non-obvious**, **durable** (see `using-assist-memory` skill for the full quality bar). Most todos produce nothing worth saving — silent restraint is correct.
+
+---
+
+## Step 6 — Report Completion
+
+```
+Plan complete: .plans/<filename>
+Todos: N/N done
+Lessons recorded: <N or "none — nothing durable to capture">
+```
+
+---
+
+## Guidelines
+
+- The plan file is the source of truth — keep checkboxes and `status` in sync at every step
+- Never modify code outside the scope of the current todo
+- On a `[!]` block you cannot resolve: report it and stop; do not skip ahead
+- For `migration` plans: confirm a rollback todo exists before starting
+- For `bugfix` plans: confirm a repro todo and a regression-test todo exist before starting

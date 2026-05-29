@@ -1,0 +1,123 @@
+---
+name: implement-plan
+description: Execute implementation plans from .plans/ directory, working through todos step by step and updating the plan file to track progress. Use after create-plan to begin implementing a newly created not-started plan. Integrates with using-assist-memory to consult lessons before starting and capture durable insights after completing.
+---
+
+# Implement Plan
+
+Load a not-started `.plan.md` and execute its todos in order, keeping the file in sync as the source of truth for progress.
+
+## Metadata
+
+| Field | Value |
+|---|---|
+| Version | 1.0 |
+
+---
+
+## Step 1 — Select the Plan
+
+1. If the user names a plan or slug, locate it in `.plans/`.
+2. Otherwise run `ls .plans/` and filter to `not-started` plans:
+   - Exactly one → open it automatically
+   - Multiple → list them and ask the user which to start
+3. Read the full plan file before proceeding.
+
+> To resume an **in-progress** plan, use the `continue-plan` skill instead.
+
+---
+
+## Step 2 — Query Assist Memory
+
+Before writing any code, call:
+
+```
+memory_relevant_lessons({
+  task_description: "<plan title from frontmatter>"
+})
+```
+
+Apply returned lessons to your approach. Call `memory_record_used({ id })` for each lesson that shapes a decision. Do not recite lessons to the user — just apply them.
+
+---
+
+## Step 3 — Pre-flight Check
+
+Validate that the plan has the required structural todos for its type:
+
+| Plan type | Required todos |
+|---|---|
+| `bugfix` | At least one `Reproduce` todo AND one `Test` (regression) todo |
+| `migration` | At least one `Rollback` or `Undo` todo |
+| `refactor` | At least one `Verify` or `Test` todo |
+| `feature` | At least one `Test` todo |
+
+If a required todo is missing, flag it and ask the user to add it before proceeding.
+
+Present a pre-flight summary and wait for confirmation:
+
+```
+Plan: .plans/<filename>
+Type: <type>
+Steps: N
+Branch suggestion: <type>/<slug>
+
+Ready to implement?
+```
+
+---
+
+## Step 4 — Execute Todos
+
+Work through each `[ ]` todo in order:
+
+1. Flip checkbox to `[~]`, update frontmatter `status` to `in-progress`, save the file
+2. Execute only what the todo specifies — do not touch files or symbols outside its scope
+3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
+4. Commit after each completed todo using the todo text as the commit message subject
+
+**Rules during execution:**
+- Do not skip or reorder todos without asking
+- Do not implement beyond the current todo's scope
+- If a todo is ambiguous, pause and ask — do not guess
+- On a `[!]` block you cannot resolve: report it and stop; do not skip ahead
+
+---
+
+## Step 5 — Capture Lessons (using-assist-memory)
+
+After the final `[x]`, before reporting completion:
+
+1. Update frontmatter `status` to `complete`
+2. For each non-obvious, reusable insight from the work, apply the dedup rule:
+   ```
+   memory_search_lessons({ query: "<topic of the insight>" })
+   ```
+   - Existing overlap → `memory_update_lesson` to sharpen or extend it (preferred)
+   - Nothing similar → `memory_add_lesson`
+3. Only capture if all three conditions are met:
+   - **Reusable** — helps on a different future task, not just this one
+   - **Non-obvious** — saves real trial-and-error for a competent engineer
+   - **Durable** — still true next month
+
+Most individual todos produce nothing worth saving. Silent restraint is correct and expected.
+
+---
+
+## Step 6 — Report Completion
+
+```
+Plan complete: .plans/<filename>
+Todos: N/N done
+Commits: N
+Lessons recorded: <N or "none — nothing durable to capture">
+```
+
+---
+
+## Guidelines
+
+- The plan file is the source of truth — keep it in sync after every todo
+- Never modify code outside the scope of the current todo
+- Commit after each todo so the git log mirrors the plan steps
+- One todo at a time; do not batch or parallelize steps without explicit user instruction
