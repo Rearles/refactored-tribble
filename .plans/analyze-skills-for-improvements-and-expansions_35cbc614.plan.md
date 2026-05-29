@@ -20,7 +20,7 @@ Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, usin
 - [x] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
 - [x] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
 - [x] Research new skills — determine what additional skills would complete the suite
-- [ ] Synthesize findings into `.plans/skill-improvements-findings.md`
+- [x] Synthesize findings into `.plans/skill-improvements-findings.md`
 - [ ] Invoke `create-plan` to generate implementation plan from synthesized findings
 - [ ] Review implementation plan — verify todos are actionable, ordered, and complete
 
