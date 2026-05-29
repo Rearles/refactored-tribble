@@ -2,7 +2,7 @@
 title: "Fix and harden skills/create-plan and skills/continue-plan"
 type: "feature"
 created: "2026-05-29"
-status: not-started
+status: in-progress
 related: ["fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md", "build-new-skills_885245fe.plan.md", "skill-improvements-findings.md"]
 ---
 
@@ -14,7 +14,7 @@ Addresses 10 medium/high-priority improvements to `skills/create-plan/SKILL.md` 
 
 ## Todos
 
-- [ ] Fix `skills/create-plan/SKILL.md` — replace `sha256sum` with `shasum -a 256` (C1)
+- [x] Fix `skills/create-plan/SKILL.md` — replace `sha256sum` with `shasum -a 256` (C1)
 - [ ] Add `abandoned`/`on-hold` to `skills/create-plan/SKILL.md` lifecycle table (C2)
 - [ ] Add git-commit guidance for plan file to `skills/create-plan/SKILL.md` (C3, C4)
 - [ ] Clarify `related:` format and slug algorithm in `skills/create-plan/SKILL.md` (C5, C6)
@@ -24,6 +24,7 @@ Addresses 10 medium/high-priority improvements to `skills/create-plan/SKILL.md` 
 - [ ] Add commit-message format and "all complete" case to `skills/continue-plan/SKILL.md` (R3, R4)
 - [ ] Add multi-in-progress display spec and branch-suggestion note to `skills/continue-plan/SKILL.md` (R5, R7)
 - [ ] Fix redundant status update guard and inconsistent-state detection in `skills/continue-plan/SKILL.md` (R6, R10)
+- [ ] Test both SKILL.md files — verify all findings C1–C8 and R1–R7/R10 are addressed
 
 ## Notes
 
