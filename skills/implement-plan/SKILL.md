@@ -108,18 +108,7 @@ Work through each `[ ]` todo in order:
 After the final `[x]`, before reporting completion:
 
 1. Update frontmatter `status` to `complete`
-2. For each non-obvious, reusable insight from the work, apply the dedup rule:
-   ```
-   memory_search_lessons({ query: "<topic of the insight>" })
-   ```
-   - Existing overlap → `memory_update_lesson` to sharpen or extend it (preferred)
-   - Nothing similar → `memory_add_lesson`
-3. Only capture if all three conditions are met:
-   - **Reusable** — helps on a different future task, not just this one
-   - **Non-obvious** — saves real trial-and-error for a competent engineer
-   - **Durable** — still true next month
-
-Most individual todos produce nothing worth saving. Silent restraint is correct and expected.
+2. Follow the **Lesson Capture Procedure** in the `using-assist-memory` skill.
 
 ---
 

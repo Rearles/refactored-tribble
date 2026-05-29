@@ -116,6 +116,21 @@ This is how the memory expands without rotting: every task reads from it, and on
 
 ---
 
+## Lesson Capture Procedure (canonical)
+
+Use this procedure at the end of any plan or multi-step task. Both `implement-plan` and `continue-plan` reference this section rather than duplicating it.
+
+1. For each non-obvious, reusable insight from the work, apply the dedup rule:
+   ```
+   memory_search_lessons({ query: "<3–5 content words from the insight>" })
+   ```
+   - Existing overlap found → `memory_update_lesson` to sharpen or extend it (preferred)
+   - Nothing similar → `memory_add_lesson`
+2. Only capture if all three conditions are met: **Reusable**, **Non-obvious**, **Durable** (see capture bar above).
+3. Most individual todos produce nothing worth saving. Silent restraint is correct and expected.
+
+---
+
 ## Tool Reference
 
 All available assist-memory MCP tools:

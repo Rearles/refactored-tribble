@@ -106,13 +106,7 @@ If a todo is ambiguous, pause and ask — do not guess and proceed.
 When all todos reach `[x]`:
 
 1. Update frontmatter `status` to `complete`
-2. For each non-obvious, reusable insight gained during the work, apply the dedup rule:
-   ```
-   memory_search_lessons({ query: "<topic of the insight>" })
-   ```
-   - Existing overlap found → `memory_update_lesson` to sharpen it (preferred)
-   - Nothing similar → `memory_add_lesson`
-3. Only capture if the lesson clears the bar: **reusable**, **non-obvious**, **durable** (see `using-assist-memory` skill for the full quality bar). Most todos produce nothing worth saving — silent restraint is correct.
+2. Follow the **Lesson Capture Procedure** in the `using-assist-memory` skill.
 
 ---
 
