@@ -54,6 +54,8 @@ Validate that the plan has the required structural todos for its type:
 
 If a required todo is missing, flag it and ask the user to add it before proceeding.
 
+**Environment check:** Before presenting the pre-flight summary, verify the working tree is clean (`git status`) and, if tests exist, that they pass. If the baseline is already broken, stop with a `[!]` note — proceeding would mask regressions from the plan's changes.
+
 Present a pre-flight summary and wait for confirmation:
 
 ```
@@ -78,7 +80,7 @@ Work through each `[ ]` todo in order:
 1. Flip checkbox to `[~]`, update frontmatter `status` to `in-progress`, save the file
 2. Execute only what the todo specifies — do not touch files or symbols outside its scope
 3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
-4. Commit after each completed todo using the todo text as the commit message subject
+4. Commit after each completed todo using the todo text as the commit message subject (truncate to 72 chars if needed; include the full text in the commit body)
 5. After each commit, display the current plan status:
    ```
    Plan: .plans/<filename>
