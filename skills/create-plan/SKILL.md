@@ -11,22 +11,36 @@ Produce a `.plan.md` file that breaks work into ordered, atomic todos — each s
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
+| Updated | 2026-05-29 |
+
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
 ---
 
 ## Step 1 — Gather Context
 
-Before writing anything, resolve these four questions:
+First, query assist-memory for relevant lessons:
+
+```
+memory_relevant_lessons({
+  task_description: "<one sentence describing the task>"
+})
+```
+
+Apply returned lessons to the plan structure. Call `memory_record_used({ id })` for each lesson that shapes your decisions.
+
+Before writing anything, resolve these five questions:
 
 - **Goal:** What is the user trying to accomplish? (one sentence)
+- **Type:** `feature` | `bugfix` | `refactor` | `migration`
 - **Repo/project:** Which codebase, branch, or monorepo package?
 - **Affected surface:** Which files, modules, classes, functions, or DB tables?
 - **Constraints:** Existing patterns, naming conventions, forbidden approaches?
 
 Read the relevant files now — not during execution. Each todo must be self-contained; the executor should not need to re-derive context from scratch.
 
-If reading files doesn't answer all four questions, **ask 1–2 targeted clarifying questions** before proceeding. One round of questions upfront is cheaper than correcting a mis-scoped plan later. Do not guess at ambiguous requirements.
+If reading files doesn't answer all five questions, **ask 1–2 targeted clarifying questions** before proceeding. One round of questions upfront is cheaper than correcting a mis-scoped plan later. Do not guess at ambiguous requirements.
 
 ---
 
@@ -49,23 +63,41 @@ Break the work into **5–15 atomic, ordered todos**. Each todo must satisfy all
 - Keep each todo under 15 words
 - If a step needs a long explanation, it is two steps, not one
 
-**If decomposition yields more than 15 steps**, stop and propose splitting into two plans before writing any file. Name the split point and the two plan titles, then ask the user which to tackle first.
+**If decomposition yields more than 15 steps**, stop and propose splitting into two plans before writing any file. Name the split point and the two plan titles, then ask the user which to tackle first. Before stopping, preserve already-gathered context (file paths, findings, constraints) in the `## Notes` of the first child plan draft so it isn't lost if the conversation ends.
+
+### Type-specific starter shapes
+
+Enforce these structural requirements based on `type`:
+
+| Type | Required first todo | Required last todo |
+|---|---|---|
+| `bugfix` | `Reproduce` — add a failing test or repro script | `Test` — convert the repro into a regression test |
+| `migration` | `Audit` — list all affected rows/files before changing | `Rollback` — document or script the undo path |
+| `refactor` | `Map` — identify leaf dependencies before touching shared code | `Verify` — confirm behaviour unchanged (tests green) |
+| `feature` | *(no constraint)* | `Test` — add tests covering the new behaviour |
 
 ---
 
 ## Step 3 — Write the Plan File
 
-1. **Slug:** Lowercase the task description, replace spaces and punctuation with `-`. Example: `add-email-validation-to-user-registration`
-2. **Hash:** Run `date +%s | sha256sum | head -c 8` to generate an 8-char lowercase hex string.
+1. **Slug:** Lowercase the task description; replace spaces and all non-alphanumeric characters with `-`; collapse consecutive `-` into one; strip leading and trailing `-`. Example: `add-email-validation-to-user-registration`
+2. **Hash:** Run `echo "$(date +%s)$$" | shasum -a 256 | cut -c1-8` to generate an 8-char lowercase hex string. (`shasum -a 256` works on both macOS and Linux; `sha256sum` is Linux-only. The `$$` PID reduces same-second collision risk.)
 3. **Scan `.plans/`** for existing plans whose title or slug overlaps with this task. If one is found, offer to extend it instead of creating a duplicate. Reference it in `related:` if creating a new plan anyway.
 4. **Create `.plans/`** in the repo root if it does not exist.
 5. **Write** `.plans/<slug>_<hash>.plan.md` using the template below.
+6. **Commit the plan file:**
+   ```bash
+   git add .plans/<slug>_<hash>.plan.md
+   git commit -m "Create plan: <title>"
+   ```
+   For shared/team repos, commit `.plans/` so collaborators can see it. For personal scratch work where plans shouldn't be tracked, add `.plans/` to `.gitignore` instead.
 
 ### Plan file template
 
 ```markdown
 ---
 title: "<one-sentence task description>"
+type: "<feature | bugfix | refactor | migration>"
 created: "<ISO 8601 date, e.g. 2026-05-29>"
 status: not-started
 related: []
@@ -85,6 +117,11 @@ related: []
 ## Notes
 
 <Rationale, non-obvious constraints, architecture decisions, links to related plans.>
+```
+
+The `related:` field takes an array of `.plan.md` filenames (not full paths, not titles). Example:
+```yaml
+related: ["other-plan_abc12345.plan.md", "yet-another_def67890.plan.md"]
 ```
 
 ### Todo status key
@@ -109,6 +146,8 @@ Update the frontmatter `status` field as work progresses:
 | `not-started` | Plan created, no todo started yet |
 | `in-progress` | First todo flipped to `[~]` or `[x]` |
 | `complete` | All todos are `[x]` |
+| `on-hold` | Work paused indefinitely; intent to resume later |
+| `abandoned` | Plan will not be completed; document reason in `## Notes` |
 
 ---
 
@@ -129,7 +168,9 @@ Options:
   [adjust] — modify, add, or remove steps
 ```
 
-Wait for the user's choice before proceeding.
+Wait for the user's choice before proceeding. Any affirmative response (`yes`, `proceed`, `go`, `ok`, `start`) without specifying `[adjust]` is treated as `[start]`.
+
+Once the plan is confirmed and work is complete, the `implement-plan` and `continue-plan` skills handle assist-memory lesson capture automatically. If executing manually, consult the `using-assist-memory` skill to record durable insights after the final todo is done.
 
 ---
 

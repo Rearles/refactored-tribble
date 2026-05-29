@@ -5,6 +5,17 @@ description: Consults the assist-memory MCP server for relevant lessons before s
 
 # Using Assist Memory
 
+## Metadata
+
+| Field | Value |
+|---|---|
+| Version | 1.1 |
+| Updated | 2026-05-29 |
+
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
+
+---
+
 You have an `assist-memory` MCP server: a curated, growing playbook of reusable lessons from past work. This skill encodes two habits that work as a loop:
 
 1. **Consult before you act** — look for relevant lessons before starting.
@@ -35,7 +46,9 @@ Skip it for trivial one-shots (a single-line edit, a factual lookup, casual chat
 **Then:**
 - Read the returned lessons and let them shape your approach. Don't recite them at the user unless asked — just apply them.
 - When a lesson actually changes what you do, call `memory_record_used({ id })`. This is how we learn which lessons pay rent and which are dead weight.
-- If a lesson is now wrong or incomplete, don't just ignore it — fix it (see Part 2's update rule). A stale lesson left in place corrupts future retrievals.
+- If `memory_relevant_lessons` returns nothing: proceed as normal. Note the absence in your reasoning and continue — do not halt or ask the user. An empty result is expected on a fresh install or for tasks the system hasn't seen before.
+- If a lesson is now wrong or clearly outdated, don't ignore it — update or delete it (see Part 2). A stale lesson left in place corrupts future retrievals.
+- If a lesson recommends approach X but the current codebase consistently uses approach Y: treat Y as ground truth. Update the lesson to reflect current reality rather than following outdated advice.
 
 ---
 
@@ -49,7 +62,7 @@ Only record something if you can answer **yes** to all three:
 
 1. **Reusable** — would this help on a *different, future* task, not just this one?
 2. **Non-obvious** — would a competent engineer *not* already know this, or would it save them real trial-and-error?
-3. **Durable** — will it still be true next month? (Codebase-specific trivia and one-off facts fail this — those belong in a project-conventions tool, not here.)
+3. **Durable** — will it still be true next month? The monthly threshold filters out implementation-specific trivia (a function signature, a version number) while preserving structural insights (how to approach a class of problem). When updating an existing lesson, scan for time-sensitive claims — API versions, deprecated commands, or references to removed code — and update or remove them.
 
 If any answer is no, **don't write a lesson.** Silent restraint is correct and expected. Most individual actions — a routine command, a successful build, a passing test, an ordinary thought step — produce nothing worth saving. That is normal.
 
@@ -60,6 +73,7 @@ If any answer is no, **don't write a lesson.** Silent restraint is correct and e
 **Before adding, always search first.** A new lesson that overlaps an existing one should *refine the existing one*, not duplicate it.
 
 1. `memory_search_lessons({ query: "<the topic/insight>" })`
+   - Use 3–5 content words from the insight's core claim. Avoid generic verbs (`fix`, `update`, `use`) — prefer the specific noun or concept (`sha256sum`, `branch creation`, `pre-flight`). A precise query prevents false negatives that lead to silent duplicates.
 2. If a closely related lesson exists → `memory_update_lesson` to sharpen, extend, or correct it. Prefer this.
 3. Only if nothing relevant exists → `memory_add_lesson`.
 
@@ -110,3 +124,35 @@ work happens                                  │
 ```
 
 This is how the memory expands without rotting: every task reads from it, and only the durable, deduplicated insights flow back in.
+
+---
+
+## Lesson Capture Procedure (canonical)
+
+Use this procedure at the end of any plan or multi-step task. Both `implement-plan` and `continue-plan` reference this section rather than duplicating it.
+
+1. For each non-obvious, reusable insight from the work, apply the dedup rule:
+   ```
+   memory_search_lessons({ query: "<3–5 content words from the insight>" })
+   ```
+   - Existing overlap found → `memory_update_lesson` to sharpen or extend it (preferred)
+   - Nothing similar → `memory_add_lesson`
+2. Only capture if all three conditions are met: **Reusable**, **Non-obvious**, **Durable** (see capture bar above).
+3. Most individual todos produce nothing worth saving. Silent restraint is correct and expected.
+
+---
+
+## Tool Reference
+
+All available assist-memory MCP tools:
+
+| Tool | Purpose |
+|------|---------|
+| `memory_relevant_lessons` | Find lessons relevant to a task description (use at task start) |
+| `memory_record_used` | Increment use counter on a lesson you applied |
+| `memory_search_lessons` | Full-text search across all lessons (use before adding to dedup) |
+| `memory_add_lesson` | Store a new lesson (only after searching for duplicates) |
+| `memory_update_lesson` | Update an existing lesson (preferred over adding a duplicate) |
+| `memory_get_lesson` | Fetch a single lesson by ID |
+| `memory_list_lessons` | List all lessons (useful for auditing the store) |
+| `memory_delete_lesson` | Delete a lesson by ID |
