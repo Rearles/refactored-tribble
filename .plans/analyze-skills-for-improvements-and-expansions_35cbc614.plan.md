@@ -1,0 +1,72 @@
+---
+title: "Analyze skills/ folder and produce an implementation plan for improvements"
+type: "feature"
+created: "2026-05-29"
+status: in-progress
+related: []
+---
+
+# Analyze Skills for Improvements and Expansions
+
+## Context
+
+Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, using-assist-memory). The goal is to systematically audit each skill for gaps, edge cases, and enhancement opportunities, identify missing skills, synthesize the findings, and use `create-plan` to generate a prioritized implementation plan for acting on those findings. All four `SKILL.md` files and the `.plans/` directory are in scope.
+
+## Todos
+
+- [x] Analyze `skills/create-plan/SKILL.md` — document gaps, edge cases, missing features
+- [ ] Analyze `skills/continue-plan/SKILL.md` — document gaps, edge cases, missing features
+- [ ] Analyze `skills/implement-plan/SKILL.md` — document gaps, edge cases, missing features
+- [ ] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
+- [ ] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
+- [ ] Research new skills — determine what additional skills would complete the suite
+- [ ] Synthesize findings into `.plans/skill-improvements-findings.md`
+- [ ] Invoke `create-plan` to generate implementation plan from synthesized findings
+- [ ] Review implementation plan — verify todos are actionable, ordered, and complete
+
+## Notes
+
+All four skill files were read upfront in one batch before plan creation (per "Batch related file reads" lesson `lsn_49cf78afc1ee`).
+
+**Known analysis targets surfaced during planning:**
+
+`create-plan`:
+- No dependency notation between todos (e.g. "step B requires step A complete")
+- No optional vs. required todo distinction
+- No guidance on handling stale or abandoned plans; no `abandoned`/`on-hold` status in lifecycle
+- Hash generation uses `sha256sum` which is unavailable on macOS; should use `shasum -a 256`
+- No guidance on committing the plan file itself to git after creation
+- No guidance on whether `.plans/` should be git-tracked or gitignored
+- `related:` field never shown non-empty — format is unclear (filename? full path? title?)
+- Slug algorithm underspecified for consecutive punctuation, leading/trailing dashes, apostrophes, non-ASCII
+- Split guidance (>15 steps) says stop and ask but doesn't say where to persist already-gathered context
+- Step 4 confirm options are `[start]`/`[adjust]` — implicit "proceed"/"yes" responses not handled
+- No deadline/target-date field in plan frontmatter
+- No per-todo effort estimate (S/M/L) to flag oversized steps or aid prioritization
+- No concrete filled example; template uses only placeholders
+- Hash collision risk: `date +%s` is second-precision; two plans created same second collide after creation
+
+`continue-plan`:
+- No explicit escalation path when a `[!]` blocked todo cannot be resolved
+- No guidance for plan files modified externally (outside the skill's own edits)
+- Missing branch-suggestion step that `implement-plan` includes in its pre-flight
+
+`implement-plan`:
+- Branch creation is "suggested" in pre-flight but not enforced — creates ambiguity
+- No rollback guidance if a committed todo later causes test regressions
+- No explicit handling for running multiple plans in sequence
+
+`using-assist-memory`:
+- No guidance for when `memory_relevant_lessons` returns zero results
+- Does not mention `memory_list_lessons` or `memory_get_lesson` tools
+- No guidance on resolving a conflict between a stored lesson and current code state
+
+**Potential new skills to evaluate:**
+- `review-plan` — audit an existing plan for completeness and correctness before execution
+- `list-plans` — formatted status dashboard for all plans in `.plans/`
+- `archive-plan` — gracefully close or abandon a stale/cancelled plan
+
+**Cross-skill inconsistencies identified:**
+- `implement-plan` and `continue-plan` both commit after each todo; `create-plan` is silent on committing the plan file itself
+- `implement-plan` includes a branch-suggestion pre-flight check; `continue-plan` does not, creating an inconsistency when resuming work on a new machine or branch
+- All four skills carry a `Version: 1.0` metadata field with no upgrade or evolution guidance
