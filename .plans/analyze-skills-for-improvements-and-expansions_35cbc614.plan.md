@@ -17,7 +17,7 @@ Four skills exist in `skills/` (create-plan, continue-plan, implement-plan, usin
 - [x] Analyze `skills/create-plan/SKILL.md` — document gaps, edge cases, missing features
 - [x] Analyze `skills/continue-plan/SKILL.md` — document gaps, edge cases, missing features
 - [x] Analyze `skills/implement-plan/SKILL.md` — document gaps, edge cases, missing features
-- [ ] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
+- [x] Analyze `skills/using-assist-memory/SKILL.md` — document gaps, edge cases, missing features
 - [ ] Identify cross-skill inconsistencies — compare all four skills for redundancies and gaps
 - [ ] Research new skills — determine what additional skills would complete the suite
 - [ ] Synthesize findings into `.plans/skill-improvements-findings.md`
@@ -73,9 +73,18 @@ All four skill files were read upfront in one batch before plan creation (per "B
 - Report completion includes "Commits: N" which continue-plan's completion step omits
 
 `using-assist-memory`:
-- No guidance for when `memory_relevant_lessons` returns zero results
-- Does not mention `memory_list_lessons` or `memory_get_lesson` tools
-- No guidance on resolving a conflict between a stored lesson and current code state
+- No guidance for when `memory_relevant_lessons` returns zero results (common on new/empty store)
+- Does not mention `memory_list_lessons` or `memory_get_lesson` tools; users can't discover browse/fetch-by-id capability
+- No guidance on resolving a conflict between a stored lesson and current code state (not clearly wrong, just out of sync)
+- `memory_record_used` bar ("when it changes what you do") is hard to evaluate in practice; needs concrete examples
+- Dedup search query craft unaddressed — poor queries cause silent duplicates
+- No lesson aging/pruning guidance; no `created_at` visibility in skill
+- Lesson granularity unspecified — no guidance on how broad vs. narrow a lesson should be
+- No "too narrow" bad-lesson example to show the other failure mode
+- No bootstrapping guidance for seeding an empty store with useful starter lessons
+- "Trivial vs. non-trivial" distinction for when to query is subjective with large grey zone
+- "Durable = still true next month" threshold is arbitrary and unexplained
+- "Never store codebase-specific facts" assumes multi-project use; single-project personal tools benefit from local-specific lessons
 
 **Potential new skills to evaluate:**
 - `review-plan` — audit an existing plan for completeness and correctness before execution
