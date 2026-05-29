@@ -11,10 +11,10 @@ Commit any pending work on the current branch, push it to GitHub with upstream s
 
 | Field | Value |
 |---|---|
-| Version | 2.0 |
+| Version | 3.0 |
 | Updated | 2026-05-29 |
 
-Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`.
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing.
 
 ---
 
@@ -82,7 +82,7 @@ git rev-list --count origin/"$BRANCH"..HEAD 2>/dev/null
 git rev-list --count "$DEFAULT".."$BRANCH"
 ```
 
-**Analyze the working tree.** Read `git status --porcelain` and the diffs to understand what changed (modified, added, deleted, untracked) and plan to **commit all of it**. `git add -A` stages tracked changes *and* untracked files while still honoring `.gitignore`. Scan the list for anything that should not be committed — secrets, credentials, build artifacts, or large files not covered by `.gitignore`. If you spot such a file, surface it in Step 5 and exclude it (`git add <paths>`) rather than committing blindly.
+**Analyze the working tree.** Read `git status --porcelain` and the diffs to understand what changed (modified, added, deleted, untracked) and plan to **commit all of it**. `git add -A` stages tracked changes *and* untracked files while still honoring `.gitignore`. Scan the list for anything that should not be committed — secrets, credentials, build artifacts, or large files not covered by `.gitignore`. If you spot such a file, surface it in Step 6 and exclude it (`git add <paths>`) rather than committing blindly.
 
 Then classify what this run will do:
 - **Pending changes present** → will create a commit, then push.
@@ -131,7 +131,36 @@ Draft the content you'll need:
 
 ---
 
-## Step 5 — Confirm the Plan
+## Step 5 — Update Root README.md
+
+Based on the pending changes analyzed in Step 3 and your understanding of the full diff, update `README.md` at the repository root to accurately reflect what is changing in this PR.
+
+**How to do it:**
+
+1. Read the current `README.md`.
+2. Cross-reference with the full diff:
+   ```bash
+   git diff "$DEFAULT"...HEAD     # already-committed changes on this branch
+   git diff                       # pending uncommitted changes
+   ```
+3. Determine what the README needs to reflect:
+   - New tools, skills, MCP servers, or utilities added → add entries to the relevant sections.
+   - Items removed or renamed → update or remove those entries.
+   - Directory structure changes → update the repo layout tree.
+   - Items that were "What's coming" and are now shipped → move them to "What's here today".
+   - Behavior or capability changes to existing items → update their descriptions.
+4. Write the updated `README.md`. Keep the same structure and voice as the existing file; do not expand sections beyond what the code actually supports.
+5. If `README.md` already accurately describes the changes (i.e. it was pre-updated or the changes are internal and don't affect the public surface), skip the write — a no-op is correct.
+
+The README update is staged alongside the other changes in Step 7 (`git add -A` picks it up automatically). Note the outcome in the Step 6 confirmation summary:
+
+```
+README: <"updated — <brief description of what changed>" | "no update needed — already accurate">
+```
+
+---
+
+## Step 6 — Confirm the Plan
 
 Present a single confirmation summarizing everything before any outward-facing action:
 
@@ -142,6 +171,7 @@ Commit:   <"N file(s): <list>" | "nothing to commit">
 Push:     <"create branch on origin (set upstream)" | "N commit(s)" | "nothing — already in sync">
 PR:       <"create new" | "update existing #<n> (<url>)">
 Title:    <proposed PR title>
+README:   <"updated — <what changed>" | "no update needed">
 Body:
   <proposed body preview>
 
@@ -150,19 +180,19 @@ Proceed? [yes / edit / no]
 
 Wait for the user's response:
 - **`edit`** → revise the commit message, the files to include, the PR title/body, or scope, and re-show the summary.
-- Any affirmative (`yes`, `y`, `go`, `proceed`) → execute Step 6.
+- Any affirmative (`yes`, `y`, `go`, `proceed`) → execute Step 7.
 - **`no`** → stop without making any changes.
 
 ---
 
-## Step 6 — Execute
+## Step 7 — Execute
 
 Run only the actions the plan called for, in order:
 
 ```bash
-# 1) Commit pending work — only if Step 3 found changes
+# 1) Commit pending work — only if Step 3 found changes (README update is included via git add -A)
 git add -A                       # stages tracked + untracked, honoring .gitignore
-#   (or `git add <paths>` to exclude anything flagged in Step 5)
+#   (or `git add <paths>` to exclude anything flagged in Step 6)
 git commit -F "$COMMIT_MSG_FILE" # use the approved message (write it to a temp file first)
 
 # 2) Push the branch, setting upstream to origin
@@ -181,7 +211,7 @@ If `git push` is **rejected** (the remote has commits you don't), stop and repor
 
 ---
 
-## Step 7 — Capture Lessons
+## Step 8 — Capture Lessons
 
 If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/commit conventions, a recurring `gh` or push gotcha), record it via the Lesson Capture Procedure in the `using-assist-memory` skill — search first to dedup, then prefer `memory_update_lesson` over `memory_add_lesson`. Most runs produce nothing worth saving; that restraint is expected.
 
@@ -190,10 +220,11 @@ If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/c
 ## Guidelines
 
 - Commit pending work as part of the flow, but **never sweep in files that should be ignored** — review the staged list and respect `.gitignore`; exclude secrets, credentials, and build artifacts.
+- Always update `README.md` at the repo root to reflect the PR's changes (Step 5) before committing — the update is included in the same commit as the feature work.
 - Always push with `git push -u origin "$BRANCH"` so the branch's upstream is set to `origin`; skip the push only when there is genuinely nothing new (no pending changes and already in sync).
 - Never force-push. If a push is rejected, surface it and let the user reconcile — do not `--force`.
 - Never commit onto, or open a PR from, the default branch; always guard on `$BRANCH != $DEFAULT`.
 - If an open PR already exists for the branch, the commit + push updates it; do not create a duplicate.
 - Assume the remote is `origin`; if `git remote` shows a different name, substitute it throughout.
 - The PR base is always the repository's default branch resolved from GitHub — never assumed to be `main`.
-- All mutating actions (commit, push, PR) happen in Step 6 after a single confirmation; Steps 1–4 are read-only analysis.
+- All mutating actions (commit, push, PR) happen in Step 7 after a single confirmation; Steps 1–5 are read-only analysis.

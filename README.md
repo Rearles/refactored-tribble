@@ -1,6 +1,6 @@
 # claude-tools
 
-A personal monorepo of tools that extend Claude — MCP servers, skills, and other utilities that make Claude more effective on coding and planning tasks.
+A personal monorepo of tools that extend Claude — MCP servers, skills, and other utilities that make Claude more effective on coding, planning, and memory tasks.
 
 This mirrors the kind of "AI toolbelt" repo many teams are building internally, but built for personal use with Claude (Claude Desktop, Claude Code, and the Claude.ai chat interface).
 
@@ -8,28 +8,80 @@ This mirrors the kind of "AI toolbelt" repo many teams are building internally, 
 
 ```
 claude-tools/
-├── mcp-servers/              # MCP servers Claude can call as tools
-│   └── assist-memory/        # Persistent, retrievable lessons learned (v1)
-├── skills/                   # Markdown skills that nudge Claude's behavior
-│   └── using-assist-memory/
+├── mcp-servers/
+│   └── assist-memory/        # Persistent lesson storage: add, search, update, delete (SQLite + FTS5)
+├── skills/                   # Markdown skills that shape Claude's behavior in Claude Code
+│   ├── archive-plan/         # Mark a plan as abandoned
+│   ├── audit-memory/         # Prune stale/duplicate lessons from assist-memory
+│   ├── continue-plan/        # Resume a paused or not-started plan
+│   ├── create-plan/          # Create a structured implementation plan
+│   ├── create-pr/            # Commit, push, and open a GitHub PR (with README auto-update)
+│   ├── implement-plan/       # Execute a plan step by step
+│   ├── list-plans/           # Status dashboard of all plans
+│   ├── review-plan/          # Audit a plan before execution
+│   ├── seed-memory/          # Bootstrap assist-memory with starter lessons
+│   ├── skill-creator/        # Scaffold a new skill (SETUP.md + SKILL.md)
+│   ├── split-plan/           # Split an oversized plan into two linked plans
+│   └── using-assist-memory/  # Consult/capture lessons at the start and end of tasks
 └── CLAUDE.md                 # Top-level instructions for Claude Code
 ```
 
 ## What's here today
 
-- **assist-memory** — an MCP server that lets Claude store, search, update, and delete reusable lessons (e.g. "when refactoring 3+ files, plan migration order first"). Backed by SQLite with full-text search.
-- **using-assist-memory** — a skill that tells Claude to consult assist-memory at the start of non-trivial tasks and capture durable lessons afterward.
+### MCP Servers
+
+- **assist-memory** — lets Claude store, search, update, and delete reusable lessons (e.g. "when refactoring 3+ files, plan migration order first"). Backed by SQLite with FTS5 full-text search. Lives at `mcp-servers/assist-memory/`.
+
+### Skills — Planning lifecycle
+
+A full plan-driven development loop:
+
+- **create-plan** — creates a structured `.plans/` file with ordered todos, context, and metadata; designed to minimize token usage during execution.
+- **implement-plan** — executes a not-started plan step by step, updating the plan file as it progresses; integrates with assist-memory.
+- **continue-plan** — resumes an in-progress or not-started plan; picks up from the first incomplete step.
+- **review-plan** — deep pre-execution audit: checks context accuracy, todo ordering, scope fit, and conflicts with other active plans.
+- **split-plan** — splits an oversized plan (15+ todos) into two linked plans at a named split point.
+- **archive-plan** — marks a plan as abandoned; records the reason and captures any partial insights to assist-memory.
+- **list-plans** — formatted status dashboard of all plans in `.plans/` (status, progress, title, date).
+
+### Skills — GitHub workflow
+
+- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. Handles the full flow in one invocation.
+
+### Skills — Memory
+
+- **using-assist-memory** — consult-then-capture loop: queries assist-memory before non-trivial tasks and records durable lessons afterward (gated by a quality bar + dedup step).
+- **audit-memory** — reviews the store for zero-use, stale, or duplicate lessons and prunes or updates them; designed to run periodically to keep the store signal-rich.
+- **seed-memory** — bootstraps an empty or sparse store with a curated set of starter lessons across four categories.
+
+### Skills — Meta
+
+- **skill-creator** — scaffolds a new skill directory under `skills/` with correctly formatted `SETUP.md` and `SKILL.md` files matching repo conventions.
+
+## Getting started
+
+### If you're a human
+
+See `mcp-servers/assist-memory/README.md` for MCP server setup instructions.
+
+To activate a skill, symlink it into a Claude Code discovery path:
+
+```bash
+# Personal scope (available in every project on this machine)
+mkdir -p ~/.claude/skills
+ln -s "$(pwd)/skills/<skill-name>" ~/.claude/skills/<skill-name>
+```
+
+Each skill's `SETUP.md` has the exact commands and requirements.
+
+### If you're Claude Code
+
+Read `CLAUDE.md` next.
 
 ## What's coming
 
 Open ideas being explored:
-- `create-plan` / `implement-plan` skills (mirror of common dev-agent patterns)
-- `decision-log` MCP server (lightweight ADRs)
-- `project-conventions` MCP server (codebase-specific rules)
-- `task-tracker` MCP server (persistent todos across conversations)
 
-## Getting started
-
-If you're a human reading this, see `mcp-servers/assist-memory/README.md` for setup instructions.
-
-If you're Claude Code, read `CLAUDE.md` next.
+- `decision-log` MCP server — lightweight ADRs stored and queryable across sessions
+- `project-conventions` MCP server — codebase-specific rules Claude can retrieve on demand
+- `task-tracker` MCP server — persistent todos that survive conversation boundaries
