@@ -1,0 +1,47 @@
+# Activating this skill
+
+## Metadata
+
+| Field | Value |
+|---|---|
+| Version | 1.0 |
+
+A skill only becomes active when it lives in a directory Claude Code scans for skills. The copy in this repo (`skills/game-design-documentation-builder/`) is the **source of truth** — it is not active on its own. Activate it by symlinking it into a discovery path so edits in the repo take effect immediately.
+
+## Claude Code
+
+Two scopes:
+
+- **Personal** (available in every project on this machine): `~/.claude/skills/`
+- **Project** (available to anyone with this repo checked out): `<repo>/.claude/skills/`
+
+### Symlink it (personal scope)
+
+From the repo root:
+
+```bash
+mkdir -p ~/.claude/skills
+ln -s "$(pwd)/skills/game-design-documentation-builder" ~/.claude/skills/game-design-documentation-builder
+```
+
+Verify:
+
+```bash
+ls -l ~/.claude/skills/game-design-documentation-builder   # should show the symlink → repo path
+```
+
+Because it's a symlink, editing `skills/game-design-documentation-builder/SKILL.md` in the repo updates the live skill immediately — no copy step needed.
+
+### Confirm Claude Code sees it
+
+In a Claude Code session, run `/skills` (or check the skills list). `game-design-documentation-builder` should appear with its description. If it doesn't:
+
+- Confirm the symlink target points at the folder, not the `.md` file.
+- Confirm `SKILL.md` frontmatter is valid YAML with `name` and `description` fields.
+- Restart the Claude Code session so it re-scans skills at startup.
+
+## What the skill produces
+
+- A single living **`GDD.md`** (default: repo root) — a comprehensive Game Design Document built section by section through a guided interview. It grows in place across the session and remains the source of truth for the game's design.
+- A **Build Roadmap** inside that document listing the prioritized implementation chunks (skeleton → core-loop prototype → vertical slice).
+- A **handoff to `create-plan`** — the skill invokes the repo's `create-plan` skill to turn the GDD's vertical slice into trackable implementation plans under `.plans/`. It does not produce game code itself; `create-plan` / `implement-plan` own the build.
