@@ -39,7 +39,22 @@ Apply returned lessons to your approach. Call `memory_record_used({ id })` for a
 
 ---
 
-## Step 3 — Display Status
+## Step 3 — Pre-flight Check
+
+Validate that the plan has the required structural todos for its type before resuming:
+
+| Plan type | Required todos |
+|---|---|
+| `bugfix` | At least one `Reproduce` todo AND one `Test` (regression) todo |
+| `migration` | At least one `Rollback` or `Undo` todo |
+| `refactor` | At least one `Verify` or `Test` todo |
+| `feature` | At least one `Test` todo |
+
+If a required todo is missing, flag it and ask the user to add it before resuming.
+
+---
+
+## Step 4 — Display Status
 
 Show a compact status summary before touching any code:
 
@@ -56,7 +71,7 @@ Progress: X/N complete
 
 ---
 
-## Step 4 — Execute from Next Todo
+## Step 5 — Execute from Next Todo
 
 Pick up at the first `[ ]` (or resume the current `[~]`) todo. For each step:
 
@@ -81,7 +96,7 @@ If a todo is ambiguous, pause and ask — do not guess and proceed.
 
 ---
 
-## Step 5 — Capture Lessons (using-assist-memory)
+## Step 6 — Capture Lessons (using-assist-memory)
 
 When all todos reach `[x]`:
 
@@ -96,7 +111,7 @@ When all todos reach `[x]`:
 
 ---
 
-## Step 6 — Report Completion
+## Step 7 — Report Completion
 
 ```
 Plan complete: .plans/<filename>

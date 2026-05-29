@@ -20,7 +20,7 @@ Addresses 10 medium/high-priority improvements to `skills/create-plan/SKILL.md` 
 - [x] Clarify `related:` format and slug algorithm in `skills/create-plan/SKILL.md` (C5, C6)
 - [x] Add split-context-preservation and implicit-confirm guidance to `skills/create-plan/SKILL.md` (C7, C8)
 - [x] Add `[!]` escalation definition and report format to `skills/continue-plan/SKILL.md` (R1)
-- [ ] Add pre-flight structural validation step to `skills/continue-plan/SKILL.md` (R2)
+- [x] Add pre-flight structural validation step to `skills/continue-plan/SKILL.md` (R2)
 - [ ] Add commit-message format and "all complete" case to `skills/continue-plan/SKILL.md` (R3, R4)
 - [ ] Add multi-in-progress display spec and branch-suggestion note to `skills/continue-plan/SKILL.md` (R5, R7)
 - [ ] Fix redundant status update guard and inconsistent-state detection in `skills/continue-plan/SKILL.md` (R6, R10)
