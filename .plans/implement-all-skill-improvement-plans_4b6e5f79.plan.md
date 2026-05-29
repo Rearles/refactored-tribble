@@ -15,8 +15,8 @@ Three child plans exist in `.plans/` from the skills analysis work. They must be
 ## Todos
 
 - [x] Invoke `implement-plan` on `.plans/fix-create-plan-and-continue-plan_ffe3910c.plan.md`
-- [~] Invoke `implement-plan` on `.plans/fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md`
-- [ ] Invoke `implement-plan` on `.plans/build-new-skills_885245fe.plan.md`
+- [x] Invoke `implement-plan` on `.plans/fix-implement-plan-memory-and-cross-skill_9efdf817.plan.md`
+- [~] Invoke `implement-plan` on `.plans/build-new-skills_885245fe.plan.md`
 
 ## Notes
 
