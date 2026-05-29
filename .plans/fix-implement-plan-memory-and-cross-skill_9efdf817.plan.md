@@ -2,7 +2,7 @@
 title: "Fix skills/implement-plan and skills/using-assist-memory, apply cross-skill normalization"
 type: "feature"
 created: "2026-05-29"
-status: not-started
+status: in-progress
 related: ["fix-create-plan-and-continue-plan_ffe3910c.plan.md", "build-new-skills_885245fe.plan.md", "skill-improvements-findings.md"]
 ---
 
@@ -14,7 +14,7 @@ Addresses 12 medium/high-priority improvements to `skills/implement-plan/SKILL.m
 
 ## Todos
 
-- [ ] Clarify branch-creation behavior in `skills/implement-plan/SKILL.md` pre-flight (I1)
+- [x] Clarify branch-creation behavior in `skills/implement-plan/SKILL.md` pre-flight (I1)
 - [ ] Add rollback guidance and post-"no" behavior to `skills/implement-plan/SKILL.md` (I2, I3)
 - [ ] Add mid-todo scope-discovery procedure to `skills/implement-plan/SKILL.md` (I4)
 - [ ] Add commit-subject truncation rule and environment pre-check to `skills/implement-plan/SKILL.md` (I5, I7)
@@ -26,6 +26,7 @@ Addresses 12 medium/high-priority improvements to `skills/implement-plan/SKILL.m
 - [ ] Normalize memory-query to Step 1 in all four execution skills (X2)
 - [ ] Define canonical completion-report format; apply to all execution skills; standardize terminology to "Pre-flight" (X3, X4)
 - [ ] Add `updated:` field and versioning protocol to all four skill metadata tables (X5, X6)
+- [ ] Test all four SKILL.md files — verify all findings I1–I7, M1–M5, X1–X6 are addressed
 
 ## Notes
 

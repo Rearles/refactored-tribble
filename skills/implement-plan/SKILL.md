@@ -65,6 +65,8 @@ Branch suggestion: <type>/<slug>
 Ready to implement?
 ```
 
+If confirmed: create the suggested branch now (`git checkout -b <type>/<slug>`) unless the user explicitly says to use the current branch. If the suggested branch already exists, ask whether to switch to it or continue on the current branch.
+
 ---
 
 ## Step 4 — Execute Todos
@@ -75,6 +77,18 @@ Work through each `[ ]` todo in order:
 2. Execute only what the todo specifies — do not touch files or symbols outside its scope
 3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
 4. Commit after each completed todo using the todo text as the commit message subject
+5. After each commit, display the current plan status:
+   ```
+   Plan: .plans/<filename>
+   Type: <type>
+   Progress: X/N complete
+
+   [x] <completed todo>
+   ...
+   [ ] <next todo>  ← up next
+   [ ] <remaining todos>
+   ```
+   Show all todos — completed, in-progress, and remaining — so the user can see the full picture at a glance.
 
 **Rules during execution:**
 - Do not skip or reorder todos without asking
