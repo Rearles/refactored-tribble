@@ -45,6 +45,19 @@ Stop conditions for this step:
 - **No remote (or no GitHub remote)** → stop; there is nowhere to push.
 - **Detached HEAD** (empty `$BRANCH`) → stop; ask the user to check out a branch.
 
+### GitHub backend — `gh` or the GitHub MCP server
+
+This skill is written with the **`gh` CLI** as the default backend. In sessions without `gh` but with a **GitHub MCP server** (e.g. Claude Code on the web, which exposes `mcp__github__*` tools), use the MCP equivalents — the flow is identical, only the calls differ:
+
+| Operation | `gh` | GitHub MCP |
+|---|---|---|
+| Resolve default branch | `gh repo view --json defaultBranchRef` | `mcp__github__list_branches` (+ repo metadata) |
+| Check existing PR | `gh pr list --head "$BRANCH"` | `mcp__github__list_pull_requests` (`head: "<owner>:<branch>"`, `state: "open"`) |
+| Create PR | `gh pr create` | `mcp__github__create_pull_request` |
+| Squash-merge | `gh pr merge --squash --delete-branch` | `mcp__github__merge_pull_request` (`merge_method: "squash"`) — **no delete-branch option** |
+
+The steps below show the `gh` form; substitute the MCP call when `gh` is unavailable. Local `git` operations (commit, push, branch prune) are the same either way — though a restricted git proxy may block branch-delete pushes (see Step 11).
+
 ---
 
 ## Step 2 — Resolve the Default Branch

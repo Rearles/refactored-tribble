@@ -15,7 +15,7 @@ related: ["improve-mcp-call-wrapper_1cf5556c.plan.md"]
 ## Todos
 
 - [x] Map every `gh` touchpoint in `skills/create-pr/SKILL.md` + its MCP equivalent → `## Notes`
-- [ ] Add "GitHub backend (`gh` or MCP)" subsection with a gh→MCP mapping table after Step 1
+- [x] Add "GitHub backend (`gh` or MCP)" subsection with a gh→MCP mapping table after Step 1
 - [ ] Update Step 1 preflight: proceed via MCP when `gh` is absent but MCP tools exist
 - [ ] Update Step 2: default-branch fallback via `mcp__github__list_branches`
 - [ ] Update Step 4: existing-PR check via `mcp__github__list_pull_requests`
