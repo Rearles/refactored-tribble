@@ -51,7 +51,10 @@ function loadServers() {
   return cfg.mcpServers ?? {};
 }
 
-const [, , serverArg, toolArg, argsArg] = process.argv;
+const argv = process.argv.slice(2);
+const jsonOut = argv.includes("--json"); // emit the full result object as JSON
+const positional = argv.filter((a) => a !== "--json");
+const [serverArg, toolArg, argsArg] = positional;
 
 if (!serverArg || serverArg === "--help" || serverArg === "-h") {
   process.stdout.write(
@@ -59,7 +62,8 @@ if (!serverArg || serverArg === "--help" || serverArg === "-h") {
       "       node scripts/mcp-call.mjs <server> --list\n" +
       "       node scripts/mcp-call.mjs --servers\n" +
       "\n" +
-      "  args:  inline JSON object  ·  @path read JSON from a file  ·  -  read JSON from stdin\n",
+      "  args:  inline JSON object  ·  @path read JSON from a file  ·  -  read JSON from stdin\n" +
+      "  flags: --json  emit the full result object as JSON (incl. structuredContent)\n",
   );
   process.exit(serverArg ? 0 : 1);
 }
@@ -198,6 +202,12 @@ function finish(response) {
   }
 
   const result = response.result ?? {};
+
+  if (jsonOut) {
+    // Full result object, preserving structuredContent the text path drops.
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    process.exit(result.isError ? 1 : 0);
+  }
 
   if (listOnly) {
     const names = (result.tools ?? []).map((t) => t.name);

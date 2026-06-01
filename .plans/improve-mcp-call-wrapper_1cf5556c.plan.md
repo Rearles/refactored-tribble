@@ -17,7 +17,7 @@ related: []
 - [x] Audit `scripts/mcp-call.mjs`: benchmark per-call latency, decide hand-rolled vs SDK, finalize improvement list → `## Notes`
 - [x] Refactor read loop to line-buffered incremental parse; resolve on `id:2`, then kill child
 - [x] Add args input from file (`@path`) and stdin (`-`) in arg parsing
-- [ ] Add `--json` flag emitting full result (incl. `structuredContent`)
+- [x] Add `--json` flag emitting full result (incl. `structuredContent`)
 - [ ] Add `--schema <tool>` and enrich `--list` to print `inputSchema`
 - [ ] Add `--timeout <ms>` flag and `MCP_CALL_TIMEOUT` env override
 - [ ] Improve error surfacing: include server stderr + MCP error code on failure
