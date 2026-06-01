@@ -48,6 +48,8 @@ This skill drives the wrapper at `scripts/mcp-call.mjs`. Before first use:
 - Have Node.js 20+ on `PATH` (the same runtime the servers use).
 - Have the MCP servers built — `mcp-servers/assist-memory/dist/index.js` and `mcp-servers/assist-skill/dist/index.js`. The repo's `SessionStart` hook builds them automatically; otherwise run `npm run build` in each server directory.
 
+The wrapper supports: inline / `@file` / stdin (`-`) args · `--json` (full result) · `--schema <tool>` · `--timeout <ms>` (or `MCP_CALL_TIMEOUT`) · `--batch <file.ndjson|->` (many calls over one process per server). A smoke test lives alongside it: `node scripts/mcp-call.test.mjs` (runs against a throwaway temp DB).
+
 ## What the skill produces
 
 This skill produces no files of its own — it teaches Claude to route `memory_*` / `skill_*` tool calls through `scripts/mcp-call.mjs` when the native MCP tools aren't callable in the session. The side effects are whatever the underlying tools do: reads from, and writes to, the assist-memory / assist-skill SQLite stores at `~/.claude-tools/assist-*/`.

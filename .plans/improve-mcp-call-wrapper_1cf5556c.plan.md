@@ -23,7 +23,7 @@ related: []
 - [x] Improve error surfacing: include server stderr + MCP error code on failure
 - [x] Add `--batch <file.ndjson>` issuing multiple calls over one process
 - [x] Create `scripts/mcp-call.test.mjs` smoke test against a temp DB
-- [ ] Update `skills/assist-mcp-fallback/{SKILL,SETUP}.md` for new flags; bump version
+- [x] Update `skills/assist-mcp-fallback/{SKILL,SETUP}.md` for new flags; bump version
 - [ ] Update `README.md` wrapper entry; run smoke test + manual matrix, confirm green
 
 ## Notes
