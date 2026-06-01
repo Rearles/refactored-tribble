@@ -2,7 +2,7 @@
 title: "Add a GitHub MCP execution path to create-pr and make remote-branch deletion best-effort"
 type: "refactor"
 created: "2026-06-01"
-status: not-started
+status: in-progress
 related: ["improve-mcp-call-wrapper_1cf5556c.plan.md"]
 ---
 
@@ -14,7 +14,7 @@ related: ["improve-mcp-call-wrapper_1cf5556c.plan.md"]
 
 ## Todos
 
-- [ ] Map every `gh` touchpoint in `skills/create-pr/SKILL.md` + its MCP equivalent → `## Notes`
+- [x] Map every `gh` touchpoint in `skills/create-pr/SKILL.md` + its MCP equivalent → `## Notes`
 - [ ] Add "GitHub backend (`gh` or MCP)" subsection with a gh→MCP mapping table after Step 1
 - [ ] Update Step 1 preflight: proceed via MCP when `gh` is absent but MCP tools exist
 - [ ] Update Step 2: default-branch fallback via `mcp__github__list_branches`
