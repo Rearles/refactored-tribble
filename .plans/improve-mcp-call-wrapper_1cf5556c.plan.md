@@ -21,7 +21,7 @@ related: []
 - [x] Add `--schema <tool>` and enrich `--list` to print `inputSchema`
 - [x] Add `--timeout <ms>` flag and `MCP_CALL_TIMEOUT` env override
 - [x] Improve error surfacing: include server stderr + MCP error code on failure
-- [ ] Add `--batch <file.ndjson>` issuing multiple calls over one process
+- [x] Add `--batch <file.ndjson>` issuing multiple calls over one process
 - [ ] Create `scripts/mcp-call.test.mjs` smoke test against a temp DB
 - [ ] Update `skills/assist-mcp-fallback/{SKILL,SETUP}.md` for new flags; bump version
 - [ ] Update `README.md` wrapper entry; run smoke test + manual matrix, confirm green
