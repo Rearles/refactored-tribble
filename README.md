@@ -13,18 +13,23 @@ claude-tools/
 │   └── assist-skill/         # Skill-improvement backlog: capture/curate observations about skills (SQLite + FTS5)
 ├── skills/                   # Markdown skills that shape Claude's behavior in Claude Code
 │   ├── archive-plan/         # Mark a plan as abandoned
+│   ├── assist-mcp-fallback/  # Call the assist-* MCP tools via a CLI wrapper when they aren't session-native
 │   ├── audit-memory/         # Prune stale/duplicate lessons from assist-memory
 │   ├── continue-plan/        # Resume a paused or not-started plan
 │   ├── create-plan/          # Create a structured implementation plan
-│   ├── create-pr/            # Commit, push, open a GitHub PR, then summarize + squash-merge on approval
+│   ├── create-pr/            # Commit, push, open a GitHub PR, then summarize + squash-merge + delete branch on approval
 │   ├── implement-plan/       # Execute a plan step by step
 │   ├── list-plans/           # Status dashboard of all plans
+│   ├── new-branch/           # Create a feature branch off a freshly-pulled default branch
 │   ├── review-plan/          # Audit a plan before execution
 │   ├── seed-memory/          # Bootstrap assist-memory with starter lessons
 │   ├── skill-creator/        # Scaffold a new skill (SETUP.md + SKILL.md)
 │   ├── split-plan/           # Split an oversized plan into two linked plans
 │   ├── using-assist-memory/  # Consult/capture lessons at the start and end of tasks
 │   └── using-assist-skill/   # Consult/capture skill-improvement observations when using a skill
+├── scripts/                  # Repo tooling
+│   ├── mcp-call.mjs          # Stdio MCP client — call assist-* tools from the CLI as a session-independent fallback
+│   └── mcp-call.test.mjs     # Smoke test for mcp-call.mjs (runs against a throwaway temp DB)
 ├── .claude/                  # SessionStart hook: builds servers, writes .mcp.json, links skills
 ├── .mcp.json                 # Project-scoped MCP registration (generated from mcp-servers/)
 └── CLAUDE.md                 # Top-level instructions for Claude Code
@@ -51,7 +56,8 @@ A full plan-driven development loop:
 
 ### Skills — GitHub workflow
 
-- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. After opening, it summarizes the changes, asks for explicit merge approval, then squash-merges and syncs the local default branch. Handles the full flow in one invocation.
+- **new-branch** — starts a new feature branch off an up-to-date base: resolves the repository's default branch from GitHub (never assuming `main`), checks it out, pulls the latest from `origin`, then creates the new branch off that freshly-pulled tip. Guards against a dirty working tree and pre-existing branch names.
+- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. After opening, it summarizes the changes, asks for explicit merge approval, then squash-merges, deletes the merged branch (remote + local), and syncs the local default branch. Handles the full flow in one invocation.
 
 ### Skills — Memory
 
@@ -66,6 +72,7 @@ A full plan-driven development loop:
 ### Skills — Meta
 
 - **skill-creator** — scaffolds a new skill directory under `skills/` with correctly formatted `SETUP.md` and `SKILL.md` files matching repo conventions.
+- **assist-mcp-fallback** — keeps the assist-memory / assist-skill loops working when their MCP tools aren't connected in the session: routes the same `memory_*` / `skill_*` calls through the `scripts/mcp-call.mjs` stdio wrapper, which performs the MCP handshake, calls the tool(s), and prints the result. The wrapper supports inline/`@file`/stdin args, `--json` (full result), `--schema <tool>`, `--timeout`, and `--batch` (many calls over one process per server — a multi-call loop in roughly the time of one). The `using-assist-memory` and `using-assist-skill` skills point at it as a fallback so the consult-then-capture habits never silently break.
 
 ## Getting started
 

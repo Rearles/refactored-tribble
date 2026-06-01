@@ -9,10 +9,12 @@ description: Consults the assist-memory MCP server for relevant lessons before s
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-05-29 |
+| Version | 1.2 |
+| Updated | 2026-06-01 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
+
+> **If the `memory_*` tools aren't callable in this session** (e.g. a web/remote session that didn't connect the project MCP servers), don't skip the loop — route the same calls through the `assist-mcp-fallback` skill's wrapper: `node scripts/mcp-call.mjs assist-memory <tool> '<jsonArgs>'`. Same tool names, same arguments, same store.
 
 ---
 

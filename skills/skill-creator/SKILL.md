@@ -11,8 +11,8 @@ Scaffold a new skill under `skills/<name>/` with a conventions-compliant `SKILL.
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-05-29 |
+| Version | 1.1 |
+| Updated | 2026-06-01 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -91,6 +91,12 @@ Versioning: increment the minor version for additive changes; increment the majo
 
 ---
 
+## Step N — Capture Skill Observations (using-assist-skill)
+
+<Closing step for any task skill: after the work, ask whether the skill itself showed something worth improving; if it clears the using-assist-skill bar, capture or refine an observation (search first to dedup). Mirrors the assist-memory capture step.>
+
+---
+
 ## Guidelines
 
 - <Durable rules, gotchas, and constraints that apply across all steps.>
@@ -155,6 +161,7 @@ Replace the template placeholders with the real procedure gathered in Step 1:
 - Write each step as an imperative, ordered instruction — match the `## Step N — <Verb phrase>` heading style used across this repo's skills.
 - Separate steps with `---` rules.
 - If the skill reads lessons, make Step 1 a `memory_relevant_lessons` call and record usage; if it writes lessons, end with a capture step referencing `using-assist-memory`.
+- Always give the skill a closing **Capture Skill Observations (using-assist-skill)** step that mirrors the assist-memory capture — so observations about the skill itself get recorded, not just lessons about the work.
 - End every SKILL.md with a `## Guidelines` section of durable rules.
 - Keep the `description:` frontmatter trigger-rich — it is what Claude matches on to decide whether to invoke the skill.
 
@@ -196,6 +203,12 @@ Examples of capture-worthy authoring lessons:
 - Skills are inert until symlinked into a discovery path; always offer to activate or the user is confused when the new skill doesn't appear.
 
 Most skill-creations produce **nothing** worth saving — you already knew the conventions. Silent restraint is correct and expected; only the occasional genuinely-new insight clears the bar.
+
+---
+
+## Step 8 — Capture Skill Observations (using-assist-skill)
+
+Separately from any *authoring lesson* (Step 7), ask whether **the skill-creator skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
 
 ---
 

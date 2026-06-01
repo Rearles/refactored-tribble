@@ -11,8 +11,8 @@ Resume work on an existing `.plan.md` file, picking up from the first incomplete
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-05-29 |
+| Version | 1.2 |
+| Updated | 2026-06-01 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -123,6 +123,12 @@ Todos: N/N done
 Commits: N
 Lessons recorded: <N or "none — nothing durable to capture">
 ```
+
+---
+
+## Step 8 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the *work* (Step 6), ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
 
 ---
 
