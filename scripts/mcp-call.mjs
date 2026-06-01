@@ -114,52 +114,66 @@ const child = spawn(server.command, server.args ?? [], {
   stdio: ["pipe", "pipe", "pipe"],
 });
 
-let stdout = "";
 let stderr = "";
-child.stdout.on("data", (d) => (stdout += d));
 child.stderr.on("data", (d) => (stderr += d));
 
+let resolved = false;
+let buf = "";
+
 const timer = setTimeout(() => {
+  if (resolved) return;
   child.kill("SIGKILL");
   die(`timed out after ${TIMEOUT_MS}ms waiting for ${serverArg}`);
 }, TIMEOUT_MS);
 
 child.on("error", (e) => {
+  if (resolved) return;
   clearTimeout(timer);
   die(`failed to launch ${server.command}: ${e.message}`);
 });
 
-child.on("close", () => {
-  clearTimeout(timer);
-  finish();
-});
-
-// Send all messages, then close stdin so the server sees EOF and exits.
-for (const m of messages) child.stdin.write(JSON.stringify(m) + "\n");
-child.stdin.end();
-
-function finish() {
-  // Parse newline-delimited JSON; locate the response with id === 2.
-  let response;
-  for (const line of stdout.split("\n")) {
-    const t = line.trim();
-    if (!t) continue;
+// Read newline-delimited JSON-RPC incrementally and resolve the moment the
+// response with id === 2 arrives — then tear the child down, rather than
+// waiting for it to exit on stdin EOF (and never relying on the timeout).
+child.stdout.on("data", (chunk) => {
+  if (resolved) return;
+  buf += chunk;
+  let nl;
+  while ((nl = buf.indexOf("\n")) !== -1) {
+    const line = buf.slice(0, nl).trim();
+    buf = buf.slice(nl + 1);
+    if (!line) continue;
     let obj;
     try {
-      obj = JSON.parse(t);
+      obj = JSON.parse(line);
     } catch {
       continue; // ignore non-JSON log lines
     }
-    if (obj && obj.id === 2) response = obj;
+    if (obj && obj.id === 2) {
+      resolved = true;
+      clearTimeout(timer);
+      child.kill();
+      finish(obj);
+      return;
+    }
   }
+});
 
-  if (!response) {
-    die(
-      `no response from ${serverArg}.` +
-        (stderr.trim() ? `\n--- server stderr ---\n${stderr.trim()}` : ""),
-    );
-  }
+// If the process ends before we ever saw the id === 2 response, that's an error.
+child.on("close", () => {
+  if (resolved) return;
+  clearTimeout(timer);
+  die(
+    `no response from ${serverArg}.` +
+      (stderr.trim() ? `\n--- server stderr ---\n${stderr.trim()}` : ""),
+  );
+});
 
+// Send all messages, then close stdin so the server sees EOF.
+for (const m of messages) child.stdin.write(JSON.stringify(m) + "\n");
+child.stdin.end();
+
+function finish(response) {
   if (response.error) {
     die(`server error: ${JSON.stringify(response.error)}`);
   }
