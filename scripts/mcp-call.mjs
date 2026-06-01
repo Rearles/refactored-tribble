@@ -220,7 +220,12 @@ child.stdin.end();
 
 function finish(response) {
   if (response.error) {
-    die(`server error: ${JSON.stringify(response.error)}`);
+    const { code, message } = response.error;
+    die(
+      `server error${code !== undefined ? ` (${code})` : ""}: ` +
+        `${message ?? JSON.stringify(response.error)}` +
+        (stderr.trim() ? `\n--- server stderr ---\n${stderr.trim()}` : ""),
+    );
   }
 
   const result = response.result ?? {};
