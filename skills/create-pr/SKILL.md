@@ -11,7 +11,7 @@ Commit any pending work on the current branch, push it to GitHub with upstream s
 
 | Field | Value |
 |---|---|
-| Version | 4.1 |
+| Version | 4.2 |
 | Updated | 2026-06-01 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch.
@@ -289,6 +289,12 @@ The pull brings the squash-merged commit into your local default branch so subse
 ## Step 12 — Capture Lessons
 
 If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/commit/merge conventions, a recurring `gh` or push gotcha), record it via the Lesson Capture Procedure in the `using-assist-memory` skill — search first to dedup, then prefer `memory_update_lesson` over `memory_add_lesson`. Most runs produce nothing worth saving; that restraint is expected.
+
+---
+
+## Step 13 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the *work* (Step 12), ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
 
 ---
 

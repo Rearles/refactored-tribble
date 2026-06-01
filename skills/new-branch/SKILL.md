@@ -11,7 +11,7 @@ Start a new feature branch from a freshly-pulled copy of the repository's defaul
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Updated | 2026-06-01 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
@@ -96,6 +96,12 @@ git log --oneline -1                    # the commit the branch starts from = or
 ```
 
 The new branch has no upstream yet; that is expected — `create-pr` sets `origin` as upstream on the first push.
+
+---
+
+## Step 5 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the *work*, ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
 
 ---
 

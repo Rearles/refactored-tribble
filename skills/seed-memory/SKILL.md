@@ -11,8 +11,8 @@ Walk through starter lesson categories to build an initial assist-memory store t
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-05-29 |
+| Version | 1.1 |
+| Updated | 2026-06-01 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -94,6 +94,12 @@ Store total: N
 
 Run memory_relevant_lessons at the start of your next task to see them in action.
 ```
+
+---
+
+## Step 5 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the *work*, ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
 
 ---
 

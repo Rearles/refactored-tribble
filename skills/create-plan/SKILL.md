@@ -11,8 +11,8 @@ Produce a `.plan.md` file that breaks work into ordered, atomic todos — each s
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-05-29 |
+| Version | 1.2 |
+| Updated | 2026-06-01 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -171,6 +171,12 @@ Options:
 Wait for the user's choice before proceeding. Any affirmative response (`yes`, `proceed`, `go`, `ok`, `start`) without specifying `[adjust]` is treated as `[start]`.
 
 Once the plan is confirmed and work is complete, the `implement-plan` and `continue-plan` skills handle assist-memory lesson capture automatically. If executing manually, consult the `using-assist-memory` skill to record durable insights after the final todo is done.
+
+---
+
+## Step 5 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the *work*, ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
 
 ---
 
