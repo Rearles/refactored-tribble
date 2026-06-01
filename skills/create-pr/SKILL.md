@@ -288,20 +288,27 @@ gh pr merge <number> --squash --delete-branch
 
 ---
 
-## Step 11 — Sync the Default Branch & Prune the Local Feature Branch
+## Step 11 — Sync the Default Branch & Clean Up the Merged Branch
 
-After a successful merge, check out the branch the PR merged into, pull the latest so local state matches origin, then delete the now-merged local feature branch:
+After a successful merge, sync the local default branch, then remove the merged feature branch — remote first (best-effort), then local:
 
 ```bash
 git checkout "$DEFAULT"
 git pull origin "$DEFAULT"
 
-# Prune the merged feature branch locally (safety net — `--delete-branch` in
-# Step 10 usually removes it already; this catches the case where it lingers)
+# Remote branch: with `gh pr merge --delete-branch` (Step 10) it's already gone.
+# On the GitHub MCP backend there is no delete-branch, so attempt it here — best-effort:
+git push origin --delete "$BRANCH" || true
+#   A restricted git proxy may reject this (e.g. HTTP 403), and branch protection can
+#   block it too. If it can't complete, the merged remote branch simply remains — that
+#   is NOT a failure: report it and point the user at the GitHub UI "Delete branch"
+#   button or the repo's "automatically delete head branches" setting. Never force it.
+
+# Prune the merged feature branch locally (safety net; works even after a squash merge)
 git branch -d "$BRANCH" 2>/dev/null || true
 ```
 
-The pull brings the squash-merged commit into your local default branch so subsequent work starts from the merged state. The remote feature branch was already deleted by `--delete-branch` in Step 10; `git branch -d` then removes the local copy. Use `-d` (not `-D`) so git refuses if the branch somehow isn't merged — if that happens, surface it rather than force-deleting. Report the new HEAD commit (`git log --oneline -1`) to confirm the sync.
+The pull brings the squash-merged commit into your local default branch so subsequent work starts from the merged state. **Remote-branch deletion is best-effort:** automatic with `gh --delete-branch`, attempted via `git push --delete` on the MCP backend, and possibly blocked by a restricted proxy or branch protection — when it can't complete, say so and point the user at the GitHub UI rather than retrying or force-pushing. Use local `git branch -d` (never `-D`) so an unexpectedly-unmerged branch is surfaced, not force-deleted. Report the new HEAD commit (`git log --oneline -1`) to confirm the sync, and note whether the remote branch was deleted or still lingers.
 
 ---
 
