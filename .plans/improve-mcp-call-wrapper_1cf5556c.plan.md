@@ -1,0 +1,51 @@
+---
+title: "Research and implement improvements and optimizations to the scripts/mcp-call.mjs MCP stdio wrapper and the assist-mcp-fallback skill"
+type: "feature"
+created: "2026-06-01"
+status: not-started
+related: []
+---
+
+# Improve the mcp-call.mjs wrapper
+
+## Context
+
+`scripts/mcp-call.mjs` is the fallback CLI client for the assist-memory / assist-skill MCP servers (used when their tools aren't session-native). Today it spawns one process per call, waits for the child to exit on stdin EOF (15s fixed timeout), takes args only via `argv`, and prints text content only. This plan researches and ships robustness, ergonomics, and performance improvements, plus a smoke test and doc updates. The `assist-mcp-fallback` skill documents the wrapper and must track new flags. Keep the wrapper **zero-dependency plain Node** (it must work when other things are broken).
+
+## Todos
+
+- [ ] Audit `scripts/mcp-call.mjs`: benchmark per-call latency, decide hand-rolled vs SDK, finalize improvement list → `## Notes`
+- [ ] Refactor read loop to line-buffered incremental parse; resolve on `id:2`, then kill child
+- [ ] Add args input from file (`@path`) and stdin (`-`) in arg parsing
+- [ ] Add `--json` flag emitting full result (incl. `structuredContent`)
+- [ ] Add `--schema <tool>` and enrich `--list` to print `inputSchema`
+- [ ] Add `--timeout <ms>` flag and `MCP_CALL_TIMEOUT` env override
+- [ ] Improve error surfacing: include server stderr + MCP error code on failure
+- [ ] Add `--batch <file.ndjson>` issuing multiple calls over one process
+- [ ] Create `scripts/mcp-call.test.mjs` smoke test against a temp DB
+- [ ] Update `skills/assist-mcp-fallback/{SKILL,SETUP}.md` for new flags; bump version
+- [ ] Update `README.md` wrapper entry; run smoke test + manual matrix, confirm green
+
+## Notes
+
+**Research decision (todo 1):** default recommendation is to keep the wrapper hand-rolled and dependency-free rather than adopting `@modelcontextprotocol/sdk`'s `Client`. The fallback must run with plain `node` and no `node_modules` at the repo root, precisely because it exists for degraded sessions. The SDK would add a dependency and a build/install step to a script whose job is to work when things are broken. Validate this in the audit; if adopted instead, that becomes its own plan.
+
+**Latency optimization (todo 2):** the current `on("close")` approach blocks until the child exits on stdin EOF, and falls back to the 15s timeout if a server doesn't exit. Switching to an incremental line buffer that resolves the moment the `id:2` response arrives — then `child.kill()` — removes that dependency and cuts wall-clock time. Must handle JSON lines split across `data` chunks (buffer until `\n`).
+
+**Protocol version:** currently hardcoded `2024-11-05`. Low-risk because no further version-dependent requests are sent; note in audit but don't over-engineer negotiation unless the audit shows breakage.
+
+**Ergonomics rationale:**
+- `@file` / stdin args (todo 3) remove shell-escaping pain for large/markdown-heavy capture payloads (already felt this session writing observations via temp files).
+- `--json` (todo 4) makes output pipeable to `jq` and preserves `structuredContent` the text-only path drops.
+- `--schema` (todo 5) lets a caller construct valid arguments without reading the server's `schemas.ts`.
+- `--timeout` (todo 6) for slow/cold starts or debugging.
+
+**Error surfacing (todo 7):** today server stderr is only shown on "no response". Surface stderr + the MCP error code/message on any failure. Keep exit codes: `0` ok · `1` tool/usage/transport error · `2` unknown server.
+
+**Batch mode (todo 8):** optional/bigger — amortizes process startup across many calls (consult-then-capture loops issue several). NDJSON in, NDJSON results out, over one initialized session. Drop or split if scope balloons.
+
+**Testing (todo 9):** mirror the servers' smoke-test style. Point the servers at a throwaway DB via env (check each server's store for the path env var) so the test never touches `~/.claude-tools`. Cover: `--servers`, `--list`, a read, add→search→delete round-trip, error/exit codes, and each new flag.
+
+**Docs (todos 10–11):** `assist-mcp-fallback` SKILL.md gained these as new capabilities — update the usage section + translation table, bump its version; refresh the README `scripts/` entry.
+
+Lesson consulted: `lsn_2143536113fb` (stdio MCP technique). Backlog for `assist-mcp-fallback`: empty at plan time.
