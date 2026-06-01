@@ -115,6 +115,7 @@ First, check whether an open PR already exists for this branch:
 
 ```bash
 gh pr list --head "$BRANCH" --state open --json number,url --jq '.[0]'
+# GitHub MCP backend: mcp__github__list_pull_requests({ head: "<owner>:$BRANCH", state: "open" })
 ```
 
 - **A PR already exists** → you will not create a new one; the commit + push will update it. Note its number and URL for the report.
