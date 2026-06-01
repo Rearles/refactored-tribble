@@ -11,10 +11,10 @@ Commit any pending work on the current branch, push it to GitHub with upstream s
 
 | Field | Value |
 |---|---|
-| Version | 4.2 |
+| Version | 4.3 |
 | Updated | 2026-06-01 |
 
-Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch.
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch. **v4.2:** added Step 13 — capture skill observations via `using-assist-skill`. **v4.3:** documented a **GitHub MCP execution path** so the skill works in sessions without the `gh` CLI (e.g. Claude Code on the web), and made remote-branch deletion **best-effort** (it can't always complete via MCP / a restricted git proxy).
 
 ---
 
@@ -41,9 +41,22 @@ BRANCH=$(git branch --show-current)    # empty ⇒ detached HEAD
 
 Stop conditions for this step:
 - **Not a git repo** → stop.
-- **`gh` missing or not authenticated** → stop; tell the user to install `gh` and run `gh auth login`.
+- **`gh` missing or not authenticated** → if a GitHub MCP server is available (e.g. the `mcp__github__*` tools, as on Claude Code on the web), switch to the **GitHub MCP backend** (see the table above) and continue. Otherwise stop; tell the user to install `gh` and run `gh auth login`.
 - **No remote (or no GitHub remote)** → stop; there is nowhere to push.
 - **Detached HEAD** (empty `$BRANCH`) → stop; ask the user to check out a branch.
+
+### GitHub backend — `gh` or the GitHub MCP server
+
+This skill is written with the **`gh` CLI** as the default backend. In sessions without `gh` but with a **GitHub MCP server** (e.g. Claude Code on the web, which exposes `mcp__github__*` tools), use the MCP equivalents — the flow is identical, only the calls differ:
+
+| Operation | `gh` | GitHub MCP |
+|---|---|---|
+| Resolve default branch | `gh repo view --json defaultBranchRef` | `mcp__github__list_branches` (+ repo metadata) |
+| Check existing PR | `gh pr list --head "$BRANCH"` | `mcp__github__list_pull_requests` (`head: "<owner>:<branch>"`, `state: "open"`) |
+| Create PR | `gh pr create` | `mcp__github__create_pull_request` |
+| Squash-merge | `gh pr merge --squash --delete-branch` | `mcp__github__merge_pull_request` (`merge_method: "squash"`) — **no delete-branch option** |
+
+The steps below show the `gh` form; substitute the MCP call when `gh` is unavailable. Local `git` operations (commit, push, branch prune) are the same either way — though a restricted git proxy may block branch-delete pushes (see Step 11).
 
 ---
 
@@ -53,7 +66,9 @@ Determine the repository's default branch on GitHub and call it `$DEFAULT`:
 
 ```bash
 gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+# GitHub MCP backend: call mcp__github__list_branches and take the repo's default branch.
 # Fallback (no gh / offline): git symbolic-ref --short refs/remotes/origin/HEAD  → strip the "origin/" prefix
+#   (origin/HEAD is often unset on a fresh clone — prefer gh or the MCP call over this fallback)
 ```
 
 **Guard:** if `$BRANCH` equals `$DEFAULT`, stop — you do not commit straight onto, or open a PR from, the default branch. Tell the user to create a feature branch first (`git checkout -b <name>`).
@@ -100,6 +115,7 @@ First, check whether an open PR already exists for this branch:
 
 ```bash
 gh pr list --head "$BRANCH" --state open --json number,url --jq '.[0]'
+# GitHub MCP backend: mcp__github__list_pull_requests({ head: "<owner>:$BRANCH", state: "open" })
 ```
 
 - **A PR already exists** → you will not create a new one; the commit + push will update it. Note its number and URL for the report.
@@ -203,6 +219,7 @@ BODY_FILE=$(mktemp)
 # …write the approved body into "$BODY_FILE"…
 gh pr create --base "$DEFAULT" --head "$BRANCH" --title "<approved title>" --body-file "$BODY_FILE"
 rm -f "$BODY_FILE"
+# GitHub MCP backend (no gh): mcp__github__create_pull_request({ owner, repo, base: "$DEFAULT", head: "$BRANCH", title, body })
 ```
 
 `gh pr create` prints the new PR URL on success. Report the final PR URL to the user as a clickable link — the newly created PR, or the existing one that the push just updated.
@@ -260,6 +277,8 @@ Once approved, squash-and-merge the PR using its number from Step 4/8, and delet
 
 ```bash
 gh pr merge <number> --squash --delete-branch
+# GitHub MCP backend (no gh): mcp__github__merge_pull_request({ owner, repo, pullNumber, merge_method: "squash" })
+#   NOTE: the MCP merge has NO delete-branch option — remote deletion is handled best-effort in Step 11.
 ```
 
 `gh pr merge --squash` collapses the branch's commits into a single commit on the default branch. `--delete-branch` removes the merged feature branch on `origin` (and the local copy, when run from inside the repo) once the merge succeeds — the branch's history now lives in the squash commit, so the standalone branch is redundant. Step 11 cleans up the local branch as a safety net in case it lingers.
@@ -269,20 +288,27 @@ gh pr merge <number> --squash --delete-branch
 
 ---
 
-## Step 11 — Sync the Default Branch & Prune the Local Feature Branch
+## Step 11 — Sync the Default Branch & Clean Up the Merged Branch
 
-After a successful merge, check out the branch the PR merged into, pull the latest so local state matches origin, then delete the now-merged local feature branch:
+After a successful merge, sync the local default branch, then remove the merged feature branch — remote first (best-effort), then local:
 
 ```bash
 git checkout "$DEFAULT"
 git pull origin "$DEFAULT"
 
-# Prune the merged feature branch locally (safety net — `--delete-branch` in
-# Step 10 usually removes it already; this catches the case where it lingers)
+# Remote branch: with `gh pr merge --delete-branch` (Step 10) it's already gone.
+# On the GitHub MCP backend there is no delete-branch, so attempt it here — best-effort:
+git push origin --delete "$BRANCH" || true
+#   A restricted git proxy may reject this (e.g. HTTP 403), and branch protection can
+#   block it too. If it can't complete, the merged remote branch simply remains — that
+#   is NOT a failure: report it and point the user at the GitHub UI "Delete branch"
+#   button or the repo's "automatically delete head branches" setting. Never force it.
+
+# Prune the merged feature branch locally (safety net; works even after a squash merge)
 git branch -d "$BRANCH" 2>/dev/null || true
 ```
 
-The pull brings the squash-merged commit into your local default branch so subsequent work starts from the merged state. The remote feature branch was already deleted by `--delete-branch` in Step 10; `git branch -d` then removes the local copy. Use `-d` (not `-D`) so git refuses if the branch somehow isn't merged — if that happens, surface it rather than force-deleting. Report the new HEAD commit (`git log --oneline -1`) to confirm the sync.
+The pull brings the squash-merged commit into your local default branch so subsequent work starts from the merged state. **Remote-branch deletion is best-effort:** automatic with `gh --delete-branch`, attempted via `git push --delete` on the MCP backend, and possibly blocked by a restricted proxy or branch protection — when it can't complete, say so and point the user at the GitHub UI rather than retrying or force-pushing. Use local `git branch -d` (never `-D`) so an unexpectedly-unmerged branch is surfaced, not force-deleted. Report the new HEAD commit (`git log --oneline -1`) to confirm the sync, and note whether the remote branch was deleted or still lingers.
 
 ---
 
@@ -308,8 +334,9 @@ Separately from any lesson about the *work* (Step 12), ask whether **this skill 
 - If an open PR already exists for the branch, the commit + push updates it; do not create a duplicate.
 - Assume the remote is `origin`; if `git remote` shows a different name, substitute it throughout.
 - The PR base is always the repository's default branch resolved from GitHub — never assumed to be `main`.
+- **GitHub backend:** prefer the `gh` CLI; when it's absent but a GitHub MCP server is present (`mcp__github__*`, e.g. Claude Code on the web), use the MCP equivalents per the table after Step 1. The flow is identical — only the GitHub calls differ.
 - All write actions through PR creation (commit, push, PR) happen in Step 7 after the Step 6 confirmation; Steps 1–5 are read-only analysis.
 - After creating the PR, always post a plain-language summary of the changes (Step 8) before asking about merge.
 - **Merging is a separate, explicit gate (Step 9).** Never squash-merge without distinct approval, even after the Step 6 confirmation. If the user declines, leave the PR open.
-- Always use a **squash** merge with branch cleanup (`gh pr merge --squash --delete-branch`). Never force or override a blocked merge — surface branch-protection/check failures and let the user resolve them.
-- After a successful merge, always delete the merged feature branch (`--delete-branch` on the remote, `git branch -d "$BRANCH"` locally) and sync the local default branch (`git checkout "$DEFAULT" && git pull origin "$DEFAULT"`) so local state matches origin. Use `git branch -d` (never `-D`) so an unexpectedly-unmerged branch is surfaced, not force-deleted.
+- Always use a **squash** merge (`gh pr merge --squash --delete-branch`, or `mcp__github__merge_pull_request` with `merge_method: "squash"` on the MCP backend). Never force or override a blocked merge — surface branch-protection/check failures and let the user resolve them.
+- After a successful merge, sync the local default branch (`git checkout "$DEFAULT" && git pull origin "$DEFAULT"`) and clean up the merged feature branch. The local prune (`git branch -d "$BRANCH"`, never `-D`) is reliable; **remote deletion is best-effort** — automatic with `gh --delete-branch`, attempted via `git push origin --delete` on the MCP backend, and possibly blocked by a restricted proxy or branch protection. When it can't complete, report that the remote branch remains and point the user at the GitHub UI — never force it.

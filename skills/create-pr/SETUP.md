@@ -42,10 +42,10 @@ In a Claude Code session, run `/skills` (or check the skills list). `create-pr` 
 
 ## Requirements
 
-This skill drives the `git` and GitHub (`gh`) CLIs. Before first use:
+This skill drives `git` plus a GitHub backend. Before first use:
 
-- Install the GitHub CLI: `gh` (https://cli.github.com).
-- Authenticate it: `gh auth login`.
+- **Preferred:** install the GitHub CLI `gh` (https://cli.github.com) and authenticate it with `gh auth login`.
+- **Alternative (no `gh`):** a **GitHub MCP server** (the `mcp__github__*` tools, as on Claude Code on the web). The skill detects this and uses the MCP equivalents — see the "GitHub backend" table in `SKILL.md`. Note: in this mode remote-branch deletion is best-effort (the MCP merge has no delete-branch option and a restricted git proxy may block `git push --delete`).
 - Run the skill from inside a git repository that has a GitHub remote (assumed to be `origin`).
 
 ## What the skill produces

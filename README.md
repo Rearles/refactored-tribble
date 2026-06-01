@@ -57,7 +57,7 @@ A full plan-driven development loop:
 ### Skills — GitHub workflow
 
 - **new-branch** — starts a new feature branch off an up-to-date base: resolves the repository's default branch from GitHub (never assuming `main`), checks it out, pulls the latest from `origin`, then creates the new branch off that freshly-pulled tip. Guards against a dirty working tree and pre-existing branch names.
-- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. After opening, it summarizes the changes, asks for explicit merge approval, then squash-merges, deletes the merged branch (remote + local), and syncs the local default branch. Handles the full flow in one invocation.
+- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. After opening, it summarizes the changes, asks for explicit merge approval, then squash-merges, deletes the merged branch (local always; remote best-effort), and syncs the local default branch. Works with the `gh` CLI or, when it's absent, a GitHub MCP server (`mcp__github__*`). Handles the full flow in one invocation.
 
 ### Skills — Memory
 
