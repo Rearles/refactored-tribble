@@ -42,7 +42,7 @@ related: []
 
 **Error surfacing (todo 7):** today server stderr is only shown on "no response". Surface stderr + the MCP error code/message on any failure. Keep exit codes: `0` ok · `1` tool/usage/transport error · `2` unknown server.
 
-**Batch mode (todo 8):** optional/bigger — amortizes process startup across many calls (consult-then-capture loops issue several). NDJSON in, NDJSON results out, over one initialized session. Drop or split if scope balloons.
+**Batch mode (todo 8):** committed (user-requested — not optional). Amortizes process startup across many calls (consult-then-capture loops issue several). Design: `--batch <file.ndjson>` (or `-` for stdin) where each line is `{"server","tool","args"}`; spawn each distinct server once, `initialize`, fire each `tools/call` with incrementing ids, collect responses by id, emit one NDJSON result line per input line (preserve input order), then close. Reuses the line-buffered reader from todo 2. A failing call surfaces its error in that line's result and sets a non-zero overall exit, but does not abort the remaining calls.
 
 **Testing (todo 9):** mirror the servers' smoke-test style. Point the servers at a throwaway DB via env (check each server's store for the path env var) so the test never touches `~/.claude-tools`. Cover: `--servers`, `--list`, a read, add→search→delete round-trip, error/exit codes, and each new flag.
 
