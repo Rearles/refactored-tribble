@@ -219,6 +219,7 @@ BODY_FILE=$(mktemp)
 # …write the approved body into "$BODY_FILE"…
 gh pr create --base "$DEFAULT" --head "$BRANCH" --title "<approved title>" --body-file "$BODY_FILE"
 rm -f "$BODY_FILE"
+# GitHub MCP backend (no gh): mcp__github__create_pull_request({ owner, repo, base: "$DEFAULT", head: "$BRANCH", title, body })
 ```
 
 `gh pr create` prints the new PR URL on success. Report the final PR URL to the user as a clickable link — the newly created PR, or the existing one that the push just updated.
