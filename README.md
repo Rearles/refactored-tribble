@@ -25,6 +25,8 @@ claude-tools/
 │   ├── split-plan/           # Split an oversized plan into two linked plans
 │   ├── using-assist-memory/  # Consult/capture lessons at the start and end of tasks
 │   └── using-assist-skill/   # Consult/capture skill-improvement observations when using a skill
+├── .claude/                  # SessionStart hook: builds servers, writes .mcp.json, links skills
+├── .mcp.json                 # Project-scoped MCP registration (generated from mcp-servers/)
 └── CLAUDE.md                 # Top-level instructions for Claude Code
 ```
 
@@ -84,6 +86,15 @@ Each skill's `SETUP.md` has the exact commands and requirements.
 ### If you're Claude Code
 
 Read `CLAUDE.md` next.
+
+MCP servers and skills register automatically when a session opens this repo: a
+`SessionStart` hook (`.claude/scripts/session-start.sh`) builds each server under
+`mcp-servers/`, regenerates the project-scoped `.mcp.json` from that directory, and
+symlinks every skill into `~/.claude/skills/`. The servers are auto-approved via
+`enableAllProjectMcpServers` in `.claude/settings.json`, so dropping a new server
+into `mcp-servers/` is enough — no manual MCP config. (Note: `.mcp.json` is Claude
+Code's project-scope mechanism; an `mcpServers` block in `settings.json` is the
+Claude Desktop format and is ignored by Claude Code.)
 
 ## What's coming
 

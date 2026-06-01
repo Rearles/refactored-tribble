@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "assist-memory": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/home/user/refactored-tribble/mcp-servers/assist-memory/dist/index.js"
+      ],
+      "env": {}
+    },
+    "assist-skill": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/home/user/refactored-tribble/mcp-servers/assist-skill/dist/index.js"
+      ],
+      "env": {}
+    }
+  }
+}
