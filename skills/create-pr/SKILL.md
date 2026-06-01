@@ -66,7 +66,9 @@ Determine the repository's default branch on GitHub and call it `$DEFAULT`:
 
 ```bash
 gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+# GitHub MCP backend: call mcp__github__list_branches and take the repo's default branch.
 # Fallback (no gh / offline): git symbolic-ref --short refs/remotes/origin/HEAD  → strip the "origin/" prefix
+#   (origin/HEAD is often unset on a fresh clone — prefer gh or the MCP call over this fallback)
 ```
 
 **Guard:** if `$BRANCH` equals `$DEFAULT`, stop — you do not commit straight onto, or open a PR from, the default branch. Tell the user to create a feature branch first (`git checkout -b <name>`).
