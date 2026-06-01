@@ -2,7 +2,7 @@
 title: "Research and implement improvements and optimizations to the scripts/mcp-call.mjs MCP stdio wrapper and the assist-mcp-fallback skill"
 type: "feature"
 created: "2026-06-01"
-status: not-started
+status: in-progress
 related: []
 ---
 
@@ -14,7 +14,7 @@ related: []
 
 ## Todos
 
-- [ ] Audit `scripts/mcp-call.mjs`: benchmark per-call latency, decide hand-rolled vs SDK, finalize improvement list → `## Notes`
+- [x] Audit `scripts/mcp-call.mjs`: benchmark per-call latency, decide hand-rolled vs SDK, finalize improvement list → `## Notes`
 - [ ] Refactor read loop to line-buffered incremental parse; resolve on `id:2`, then kill child
 - [ ] Add args input from file (`@path`) and stdin (`-`) in arg parsing
 - [ ] Add `--json` flag emitting full result (incl. `structuredContent`)
@@ -29,6 +29,12 @@ related: []
 ## Notes
 
 **Research decision (todo 1):** default recommendation is to keep the wrapper hand-rolled and dependency-free rather than adopting `@modelcontextprotocol/sdk`'s `Client`. The fallback must run with plain `node` and no `node_modules` at the repo root, precisely because it exists for degraded sessions. The SDK would add a dependency and a build/install step to a script whose job is to work when things are broken. Validate this in the audit; if adopted instead, that becomes its own plan.
+
+**### Audit findings (todo 1 — done):**
+- **Benchmark:** ~0.25–0.30 s per call (5-call sample: .267/.258/.254/.273/.245 s; single .298 s). Node-noop floor ~0.032 s ⇒ ≈0.22 s is server spawn (node + better-sqlite3 + MCP init). Server exits promptly on stdin EOF — the 15 s timeout is a backstop, not the hot path.
+- **Decision:** keep it **hand-rolled, zero-dependency** (confirmed). Handshake works, server exits cleanly on EOF, no protocol-version friction observed. Adopting the SDK `Client` would add a dependency/install to a degraded-mode tool — rejected.
+- **Payoff sizing:** exit-on-response (todo 2) removes the teardown wait per call; **batch mode (todo 8)** amortizes the ~0.22 s spawn — a 3–6 call consult/capture loop goes from ~1.5 s to ~0.4 s. This is the single biggest win and justifies todo 8's priority.
+- **Improvement list finalized** = todos 2–11 as written; no additions. Protocol-version negotiation stays out of scope (no version-dependent requests are sent).
 
 **Latency optimization (todo 2):** the current `on("close")` approach blocks until the child exits on stdin EOF, and falls back to the 15s timeout if a server doesn't exit. Switching to an incremental line buffer that resolves the moment the `id:2` response arrives — then `child.kill()` — removes that dependency and cuts wall-clock time. Must handle JSON lines split across `data` chunks (buffer until `\n`).
 
