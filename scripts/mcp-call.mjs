@@ -52,6 +52,18 @@ function loadServers() {
 }
 
 const argv = process.argv.slice(2);
+
+// Extract a "--flag value" pair from argv, returning the value (or undefined)
+// and removing both tokens. Mutates the array so the rest stays positional.
+function takeFlagValue(arr, name) {
+  const i = arr.indexOf(name);
+  if (i === -1) return undefined;
+  const val = arr[i + 1];
+  arr.splice(i, val === undefined ? 1 : 2);
+  return val;
+}
+
+const schemaTool = takeFlagValue(argv, "--schema"); // print one tool's inputSchema
 const jsonOut = argv.includes("--json"); // emit the full result object as JSON
 const positional = argv.filter((a) => a !== "--json");
 const [serverArg, toolArg, argsArg] = positional;
@@ -60,6 +72,7 @@ if (!serverArg || serverArg === "--help" || serverArg === "-h") {
   process.stdout.write(
     "Usage: node scripts/mcp-call.mjs <server> <tool> [jsonArgs|@file|-]\n" +
       "       node scripts/mcp-call.mjs <server> --list\n" +
+      "       node scripts/mcp-call.mjs <server> --schema <tool>\n" +
       "       node scripts/mcp-call.mjs --servers\n" +
       "\n" +
       "  args:  inline JSON object  ·  @path read JSON from a file  ·  -  read JSON from stdin\n" +
@@ -82,14 +95,15 @@ if (!server) {
     2,
   );
 }
-if (!toolArg) {
-  die("missing <tool> (or use --list to see available tools)");
+const listOnly = toolArg === "--list";
+const wantsList = listOnly || schemaTool !== undefined; // both use tools/list
+
+if (!wantsList && !toolArg) {
+  die("missing <tool> (or use --list / --schema <tool>)");
 }
 
-const listOnly = toolArg === "--list";
-
 let toolArgs = {};
-if (!listOnly && argsArg !== undefined) {
+if (!wantsList && argsArg !== undefined) {
   let rawArgs;
   if (argsArg === "-") {
     try {
@@ -127,7 +141,7 @@ const messages = [
     },
   },
   { jsonrpc: "2.0", method: "notifications/initialized" },
-  listOnly
+  wantsList
     ? { jsonrpc: "2.0", id: 2, method: "tools/list" }
     : { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: toolArg, arguments: toolArgs } },
 ];
@@ -203,6 +217,13 @@ function finish(response) {
 
   const result = response.result ?? {};
 
+  if (schemaTool !== undefined) {
+    const tool = (result.tools ?? []).find((t) => t.name === schemaTool);
+    if (!tool) die(`tool '${schemaTool}' not found on ${serverArg}`);
+    process.stdout.write(JSON.stringify(tool.inputSchema ?? {}, null, 2) + "\n");
+    process.exit(0);
+  }
+
   if (jsonOut) {
     // Full result object, preserving structuredContent the text path drops.
     process.stdout.write(JSON.stringify(result, null, 2) + "\n");
@@ -210,8 +231,12 @@ function finish(response) {
   }
 
   if (listOnly) {
-    const names = (result.tools ?? []).map((t) => t.name);
-    process.stdout.write(names.join("\n") + "\n");
+    // Enriched: "name — first line of description" (falls back to bare name).
+    const lines = (result.tools ?? []).map((t) => {
+      const desc = (t.description ?? "").split("\n")[0].trim();
+      return desc ? `${t.name}  —  ${desc}` : t.name;
+    });
+    process.stdout.write(lines.join("\n") + "\n");
     process.exit(0);
   }
 
