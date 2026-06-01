@@ -55,9 +55,11 @@ const [, , serverArg, toolArg, argsArg] = process.argv;
 
 if (!serverArg || serverArg === "--help" || serverArg === "-h") {
   process.stdout.write(
-    "Usage: node scripts/mcp-call.mjs <server> <tool> [jsonArgs]\n" +
+    "Usage: node scripts/mcp-call.mjs <server> <tool> [jsonArgs|@file|-]\n" +
       "       node scripts/mcp-call.mjs <server> --list\n" +
-      "       node scripts/mcp-call.mjs --servers\n",
+      "       node scripts/mcp-call.mjs --servers\n" +
+      "\n" +
+      "  args:  inline JSON object  ·  @path read JSON from a file  ·  -  read JSON from stdin\n",
   );
   process.exit(serverArg ? 0 : 1);
 }
@@ -84,8 +86,25 @@ const listOnly = toolArg === "--list";
 
 let toolArgs = {};
 if (!listOnly && argsArg !== undefined) {
+  let rawArgs;
+  if (argsArg === "-") {
+    try {
+      rawArgs = readFileSync(0, "utf8"); // read JSON from stdin (fd 0)
+    } catch (e) {
+      die(`failed to read args from stdin: ${e.message}`);
+    }
+  } else if (argsArg.startsWith("@")) {
+    const p = argsArg.slice(1);
+    try {
+      rawArgs = readFileSync(p, "utf8"); // read JSON from a file
+    } catch (e) {
+      die(`failed to read args file '${p}': ${e.message}`);
+    }
+  } else {
+    rawArgs = argsArg; // inline JSON string
+  }
   try {
-    toolArgs = JSON.parse(argsArg);
+    toolArgs = JSON.parse(rawArgs);
   } catch (e) {
     die(`jsonArgs is not valid JSON: ${e.message}`);
   }
