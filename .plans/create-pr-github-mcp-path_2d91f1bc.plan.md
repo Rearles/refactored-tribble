@@ -2,7 +2,7 @@
 title: "Add a GitHub MCP execution path to create-pr and make remote-branch deletion best-effort"
 type: "refactor"
 created: "2026-06-01"
-status: in-progress
+status: complete
 related: ["improve-mcp-call-wrapper_1cf5556c.plan.md"]
 ---
 
@@ -23,7 +23,7 @@ related: ["improve-mcp-call-wrapper_1cf5556c.plan.md"]
 - [x] Update Step 10: squash-merge via `mcp__github__merge_pull_request`; note no delete-branch
 - [x] Update Step 11: make remote-branch deletion best-effort; report when it can't run
 - [x] Update `skills/create-pr/SETUP.md` requirements to note the GitHub-MCP alternative
-- [ ] Update Guidelines; verify no unqualified `gh`-only path remains; confirm v4.3 (Verify)
+- [x] Update Guidelines; verify no unqualified `gh`-only path remains; confirm v4.3 (Verify)
 
 ## Notes
 
