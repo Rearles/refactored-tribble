@@ -16,6 +16,10 @@
     "assist-memory": {
       "command": "node",
       "args": ["/home/user/refactored-tribble/mcp-servers/assist-memory/dist/index.js"]
+    },
+    "assist-skill": {
+      "command": "node",
+      "args": ["/home/user/refactored-tribble/mcp-servers/assist-skill/dist/index.js"]
     }
   }
 }

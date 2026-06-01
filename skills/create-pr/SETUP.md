@@ -52,7 +52,10 @@ This skill drives the `git` and GitHub (`gh`) CLIs. Before first use:
 
 When invoked, the skill:
 
-- **Pushes** the current branch to `origin` — only if the branch is missing from GitHub or has commits not yet on the remote (it skips the push when the branch is already in sync).
+- **Commits** any pending changes on the branch, and **updates `README.md`** at the repo root to reflect what's changing (included in the same commit).
+- **Pushes** the current branch to `origin` (setting upstream) — skipping the push only when the branch is already in sync.
 - **Opens a pull request** on GitHub from the current branch into the repository's default branch, with a title and body it drafts from the branch's diff. If an open PR already exists for the branch, it updates that PR by pushing instead of creating a duplicate.
+- **Summarizes** the PR's changes in chat, then **asks for explicit approval to merge**.
+- On approval, **squash-merges** the PR, then **checks out and pulls the default branch** so local state matches origin. If you decline, the PR is left open for review.
 
-The only artifact is the GitHub PR (and the pushed branch); it does not create or modify local files.
+Artifacts: the pushed branch, the GitHub PR, the committed README update, and — after approval — the squash-merge commit on the default branch plus an updated local default branch.

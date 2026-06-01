@@ -9,20 +9,22 @@ This mirrors the kind of "AI toolbelt" repo many teams are building internally, 
 ```
 claude-tools/
 ├── mcp-servers/
-│   └── assist-memory/        # Persistent lesson storage: add, search, update, delete (SQLite + FTS5)
+│   ├── assist-memory/        # Persistent lesson storage: add, search, update, delete (SQLite + FTS5)
+│   └── assist-skill/         # Skill-improvement backlog: capture/curate observations about skills (SQLite + FTS5)
 ├── skills/                   # Markdown skills that shape Claude's behavior in Claude Code
 │   ├── archive-plan/         # Mark a plan as abandoned
 │   ├── audit-memory/         # Prune stale/duplicate lessons from assist-memory
 │   ├── continue-plan/        # Resume a paused or not-started plan
 │   ├── create-plan/          # Create a structured implementation plan
-│   ├── create-pr/            # Commit, push, and open a GitHub PR (with README auto-update)
+│   ├── create-pr/            # Commit, push, open a GitHub PR, then summarize + squash-merge on approval
 │   ├── implement-plan/       # Execute a plan step by step
 │   ├── list-plans/           # Status dashboard of all plans
 │   ├── review-plan/          # Audit a plan before execution
 │   ├── seed-memory/          # Bootstrap assist-memory with starter lessons
 │   ├── skill-creator/        # Scaffold a new skill (SETUP.md + SKILL.md)
 │   ├── split-plan/           # Split an oversized plan into two linked plans
-│   └── using-assist-memory/  # Consult/capture lessons at the start and end of tasks
+│   ├── using-assist-memory/  # Consult/capture lessons at the start and end of tasks
+│   └── using-assist-skill/   # Consult/capture skill-improvement observations when using a skill
 └── CLAUDE.md                 # Top-level instructions for Claude Code
 ```
 
@@ -31,6 +33,7 @@ claude-tools/
 ### MCP Servers
 
 - **assist-memory** — lets Claude store, search, update, and delete reusable lessons (e.g. "when refactoring 3+ files, plan migration order first"). Backed by SQLite with FTS5 full-text search. Lives at `mcp-servers/assist-memory/`.
+- **assist-skill** — captures and curates observations about the repo's *skills* themselves: optimizations, expansions, new-skill ideas, and friction. Each observation has a `kind` and an `open → planned → done/dismissed` status lifecycle so the backlog stays actionable and uncluttered. Backed by SQLite with FTS5. Lives at `mcp-servers/assist-skill/`.
 
 ### Skills — Planning lifecycle
 
@@ -46,13 +49,17 @@ A full plan-driven development loop:
 
 ### Skills — GitHub workflow
 
-- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. Handles the full flow in one invocation.
+- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. After opening, it summarizes the changes, asks for explicit merge approval, then squash-merges and syncs the local default branch. Handles the full flow in one invocation.
 
 ### Skills — Memory
 
 - **using-assist-memory** — consult-then-capture loop: queries assist-memory before non-trivial tasks and records durable lessons afterward (gated by a quality bar + dedup step).
 - **audit-memory** — reviews the store for zero-use, stale, or duplicate lessons and prunes or updates them; designed to run periodically to keep the store signal-rich.
 - **seed-memory** — bootstraps an empty or sparse store with a curated set of starter lessons across four categories.
+
+### Skills — Skill improvement
+
+- **using-assist-skill** — consult-then-capture loop for the skills themselves: pulls a skill's open backlog from assist-skill before you use or edit it, and captures durable, actionable improvement observations afterward (gated by a quality bar + dedup step). The sibling of `using-assist-memory` — insight about the *work* goes to assist-memory, insight about the *skill* goes to assist-skill.
 
 ### Skills — Meta
 

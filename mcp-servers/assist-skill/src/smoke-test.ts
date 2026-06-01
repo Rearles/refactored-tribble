@@ -1,0 +1,173 @@
+/**
+ * Smoke test for the ObservationStore.
+ *
+ * Runs end-to-end against a temporary database file in your OS temp dir, so
+ * it doesn't touch your real ~/.claude-tools data. Prints a step-by-step
+ * trace so you can see each operation work.
+ *
+ * Run with: npm run smoke-test
+ */
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ObservationStore } from "./store.js";
+
+function header(label: string): void {
+  console.log(`\n=== ${label} ===`);
+}
+
+function assert(cond: unknown, msg: string): void {
+  if (!cond) {
+    console.error(`✗ ASSERTION FAILED: ${msg}`);
+    process.exit(1);
+  }
+  console.log(`✓ ${msg}`);
+}
+
+function main(): void {
+  const tmpDir = mkdtempSync(join(tmpdir(), "assist-skill-smoke-"));
+  const dbPath = join(tmpDir, "observations.db");
+  console.log(`Using temp DB at: ${dbPath}`);
+
+  const store = new ObservationStore(dbPath);
+
+  try {
+    header("Capture three observations");
+    const a = store.add({
+      skill_name: "create-plan",
+      kind: "optimization",
+      summary: "create-plan re-reads files already in context",
+      detail:
+        "On a multi-file task, create-plan re-read three files that were already loaded earlier in the session. Skipping reads for files already in context would cut tokens.",
+      trigger: "used create-plan on a 12-file refactor",
+      tags: ["planning", "token-cost"],
+    });
+    console.log("Captured:", a.id, "-", a.summary);
+
+    const b = store.add({
+      skill_name: "create-plan",
+      kind: "expansion",
+      summary: "create-plan could detect oversized plans and suggest split",
+      detail:
+        "When a plan crosses ~15 todos, create-plan could proactively suggest running split-plan instead of producing one giant plan.",
+      trigger: "create-plan emitted an 18-todo plan",
+      tags: ["planning"],
+    });
+    console.log("Captured:", b.id, "-", b.summary);
+
+    const c = store.add({
+      skill_name: "changelog-writer",
+      kind: "new_skill",
+      summary: "new skill: generate a changelog from merged PRs",
+      detail:
+        "Idea sparked while using create-pr: a companion skill that drafts a CHANGELOG entry from the PR title + commits.",
+      trigger: "wrapped up a feature with create-pr",
+      tags: ["release", "docs"],
+    });
+    console.log("Captured:", c.id, "-", c.summary);
+
+    header("Get one by id");
+    const fetched = store.get(a.id);
+    assert(fetched?.summary === a.summary, "fetched observation matches inserted");
+    assert(fetched?.status === "open", "new observation defaults to status 'open'");
+
+    header("List all observations");
+    const all = store.list({ limit: 10, offset: 0 });
+    assert(all.length === 3, "list returned all three observations");
+    assert(store.count() === 3, "count returned 3");
+
+    header("List with skill_name filter");
+    const planObs = store.list({
+      skill_name: "create-plan",
+      limit: 10,
+      offset: 0,
+    });
+    assert(planObs.length === 2, "two observations about create-plan");
+
+    header("List with kind filter");
+    const ideas = store.list({ kind: "new_skill", limit: 10, offset: 0 });
+    assert(ideas.length === 1, "one new_skill idea");
+    assert(ideas[0]!.id === c.id, "the new_skill idea is the changelog one");
+
+    header("List with tag filter");
+    const tagged = store.list({ tag: "planning", limit: 10, offset: 0 });
+    assert(tagged.length === 2, "two observations tagged 'planning'");
+
+    header("Full-text search");
+    const hits = store.search("changelog PR", 5);
+    assert(hits.length > 0, "search for 'changelog PR' returned hits");
+    assert(hits[0]!.id === c.id, "top hit for 'changelog PR' is the new-skill idea");
+    console.log(
+      "  top hits:",
+      hits.map((h) => `${h.summary} (score=${h.score?.toFixed(2)})`).join("; ")
+    );
+
+    header("Relevant observations for a skill (live backlog)");
+    const relevant = store.relevant("create-plan", {
+      includeResolved: false,
+      limit: 5,
+    });
+    assert(relevant.length === 2, "two live observations for create-plan");
+    console.log("  backlog:", relevant.map((r) => r.summary).join("; "));
+
+    header("Update an observation");
+    const updated = store.update(b.id, {
+      detail: b.detail + "\n\nUpdate: threshold should be configurable.",
+      tags: ["planning", "ergonomics"],
+    });
+    assert(updated !== null, "update returned an observation");
+    assert(updated!.tags.includes("ergonomics"), "new tag added");
+    assert(updated!.updated_at > b.updated_at, "updated_at advanced");
+
+    header("Set status through the lifecycle");
+    const planned = store.setStatus(b.id, "planned");
+    assert(planned!.status === "planned", "moved to planned");
+    const done = store.setStatus(b.id, "done", "shipped via split-plan hook");
+    assert(done!.status === "done", "moved to done");
+    assert(
+      done!.detail.includes("shipped via split-plan hook"),
+      "status note appended to detail as audit trail"
+    );
+
+    header("Relevant backlog excludes resolved by default");
+    const backlogAfter = store.relevant("create-plan", {
+      includeResolved: false,
+      limit: 5,
+    });
+    assert(backlogAfter.length === 1, "done observation dropped from live backlog");
+    assert(backlogAfter[0]!.id === a.id, "remaining backlog item is the open one");
+    const withResolved = store.relevant("create-plan", {
+      includeResolved: true,
+      limit: 5,
+    });
+    assert(withResolved.length === 2, "include_resolved brings the done one back");
+
+    header("Record observation used");
+    const count1 = store.recordUsed(a.id);
+    const count2 = store.recordUsed(a.id);
+    assert(count1 === 1, "first recordUsed -> 1");
+    assert(count2 === 2, "second recordUsed -> 2");
+    assert(store.get(a.id)!.times_referenced === 2, "counter persisted");
+
+    header("Delete an observation");
+    const deleted = store.delete(c.id);
+    assert(deleted === true, "delete returned true");
+    assert(store.get(c.id) === null, "deleted observation is gone");
+    assert(store.count() === 2, "count is now 2");
+
+    header("Confirm FTS index stays in sync after delete");
+    const postDelete = store.search("changelog PR", 5);
+    assert(
+      postDelete.every((h) => h.id !== c.id),
+      "deleted observation does not appear in search results"
+    );
+
+    console.log("\n🎉 All smoke tests passed.");
+  } finally {
+    store.close();
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+main();

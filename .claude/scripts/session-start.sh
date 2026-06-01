@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 # Runs at the start of every Claude Code session (registered as a SessionStart hook).
-# 1. Builds the assist-memory MCP server if dist/index.js is absent.
+# 1. Builds every MCP server under mcp-servers/ if its dist/index.js is absent.
 # 2. Symlinks every skill from skills/ into ~/.claude/skills/.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-# ── 1. Build assist-memory if needed ────────────────────────────────────────
-MCP_DIR="$REPO_ROOT/mcp-servers/assist-memory"
-if [ ! -f "$MCP_DIR/dist/index.js" ]; then
-  echo "[session-start] Building assist-memory MCP server..."
-  (cd "$MCP_DIR" && npm install --silent && npm run build --silent)
-  echo "[session-start] Build complete: $MCP_DIR/dist/index.js"
-else
-  echo "[session-start] assist-memory already built — skipping."
-fi
+# ── 1. Build each MCP server if needed ──────────────────────────────────────
+# Loops over every server directory so new servers (assist-skill, future ones)
+# are picked up automatically without editing this script.
+for mcp_dir in "$REPO_ROOT/mcp-servers"/*/; do
+  name=$(basename "$mcp_dir")
+  if [ ! -f "$mcp_dir/dist/index.js" ]; then
+    echo "[session-start] Building $name MCP server..."
+    (cd "$mcp_dir" && npm install --silent && npm run build --silent)
+    echo "[session-start] Build complete: $mcp_dir/dist/index.js"
+  else
+    echo "[session-start] $name already built — skipping."
+  fi
+done
 
 # ── 2. Symlink skills ────────────────────────────────────────────────────────
 mkdir -p "$HOME/.claude/skills"
