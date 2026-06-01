@@ -41,7 +41,7 @@ BRANCH=$(git branch --show-current)    # empty ⇒ detached HEAD
 
 Stop conditions for this step:
 - **Not a git repo** → stop.
-- **`gh` missing or not authenticated** → stop; tell the user to install `gh` and run `gh auth login`.
+- **`gh` missing or not authenticated** → if a GitHub MCP server is available (e.g. the `mcp__github__*` tools, as on Claude Code on the web), switch to the **GitHub MCP backend** (see the table above) and continue. Otherwise stop; tell the user to install `gh` and run `gh auth login`.
 - **No remote (or no GitHub remote)** → stop; there is nowhere to push.
 - **Detached HEAD** (empty `$BRANCH`) → stop; ask the user to check out a branch.
 
