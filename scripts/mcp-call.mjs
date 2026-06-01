@@ -28,7 +28,7 @@ import { dirname, resolve } from "node:path";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..");
 const MCP_JSON = resolve(REPO_ROOT, ".mcp.json");
-const TIMEOUT_MS = 15000;
+const DEFAULT_TIMEOUT_MS = 15000;
 
 function die(msg, code = 1) {
   process.stderr.write(`mcp-call: ${msg}\n`);
@@ -64,6 +64,13 @@ function takeFlagValue(arr, name) {
 }
 
 const schemaTool = takeFlagValue(argv, "--schema"); // print one tool's inputSchema
+const timeoutRaw = takeFlagValue(argv, "--timeout") ?? process.env.MCP_CALL_TIMEOUT;
+const TIMEOUT_MS = (() => {
+  if (timeoutRaw === undefined) return DEFAULT_TIMEOUT_MS;
+  const n = Number(timeoutRaw);
+  if (!Number.isFinite(n) || n <= 0) die(`invalid timeout '${timeoutRaw}' (expect ms > 0)`);
+  return n;
+})();
 const jsonOut = argv.includes("--json"); // emit the full result object as JSON
 const positional = argv.filter((a) => a !== "--json");
 const [serverArg, toolArg, argsArg] = positional;
@@ -76,7 +83,8 @@ if (!serverArg || serverArg === "--help" || serverArg === "-h") {
       "       node scripts/mcp-call.mjs --servers\n" +
       "\n" +
       "  args:  inline JSON object  ·  @path read JSON from a file  ·  -  read JSON from stdin\n" +
-      "  flags: --json  emit the full result object as JSON (incl. structuredContent)\n",
+      "  flags: --json  emit the full result object as JSON (incl. structuredContent)\n" +
+      "         --timeout <ms>  override the 15000ms default (or set MCP_CALL_TIMEOUT)\n",
   );
   process.exit(serverArg ? 0 : 1);
 }

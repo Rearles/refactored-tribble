@@ -19,7 +19,7 @@ related: []
 - [x] Add args input from file (`@path`) and stdin (`-`) in arg parsing
 - [x] Add `--json` flag emitting full result (incl. `structuredContent`)
 - [x] Add `--schema <tool>` and enrich `--list` to print `inputSchema`
-- [ ] Add `--timeout <ms>` flag and `MCP_CALL_TIMEOUT` env override
+- [x] Add `--timeout <ms>` flag and `MCP_CALL_TIMEOUT` env override
 - [ ] Improve error surfacing: include server stderr + MCP error code on failure
 - [ ] Add `--batch <file.ndjson>` issuing multiple calls over one process
 - [ ] Create `scripts/mcp-call.test.mjs` smoke test against a temp DB
