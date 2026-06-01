@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+// mcp-call — a thin stdio client for this repo's local MCP servers.
+//
+// Purpose: a fallback path so the assist-memory / assist-skill servers are
+// usable even when their tools aren't wired into the current Claude Code
+// session. Each invocation spawns the server defined in .mcp.json, performs
+// the MCP initialize handshake, calls one tool, prints the result, and exits.
+// State lives in the servers' SQLite databases, so a fresh process per call
+// is safe — nothing is lost between calls.
+//
+// Usage:
+//   node scripts/mcp-call.mjs <server> <tool> [jsonArgs]
+//   node scripts/mcp-call.mjs <server> --list
+//   node scripts/mcp-call.mjs --servers
+//
+// Examples:
+//   node scripts/mcp-call.mjs assist-memory memory_relevant_lessons '{"task_description":"open a PR"}'
+//   node scripts/mcp-call.mjs assist-skill  skill_relevant_observations '{"skill_name":"create-pr"}'
+//   node scripts/mcp-call.mjs assist-skill  --list
+//
+// Exit codes: 0 success · 1 tool/usage/transport error · 2 server-not-found.
+
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, "..");
+const MCP_JSON = resolve(REPO_ROOT, ".mcp.json");
+const TIMEOUT_MS = 15000;
+
+function die(msg, code = 1) {
+  process.stderr.write(`mcp-call: ${msg}\n`);
+  process.exit(code);
+}
+
+function loadServers() {
+  let raw;
+  try {
+    raw = readFileSync(MCP_JSON, "utf8");
+  } catch {
+    die(`cannot read ${MCP_JSON}`, 2);
+  }
+  let cfg;
+  try {
+    cfg = JSON.parse(raw);
+  } catch (e) {
+    die(`.mcp.json is not valid JSON: ${e.message}`, 2);
+  }
+  return cfg.mcpServers ?? {};
+}
+
+const [, , serverArg, toolArg, argsArg] = process.argv;
+
+if (!serverArg || serverArg === "--help" || serverArg === "-h") {
+  process.stdout.write(
+    "Usage: node scripts/mcp-call.mjs <server> <tool> [jsonArgs]\n" +
+      "       node scripts/mcp-call.mjs <server> --list\n" +
+      "       node scripts/mcp-call.mjs --servers\n",
+  );
+  process.exit(serverArg ? 0 : 1);
+}
+
+const servers = loadServers();
+
+if (serverArg === "--servers") {
+  process.stdout.write(Object.keys(servers).join("\n") + "\n");
+  process.exit(0);
+}
+
+const server = servers[serverArg];
+if (!server) {
+  die(
+    `unknown server '${serverArg}'. Known: ${Object.keys(servers).join(", ") || "(none)"}`,
+    2,
+  );
+}
+if (!toolArg) {
+  die("missing <tool> (or use --list to see available tools)");
+}
+
+const listOnly = toolArg === "--list";
+
+let toolArgs = {};
+if (!listOnly && argsArg !== undefined) {
+  try {
+    toolArgs = JSON.parse(argsArg);
+  } catch (e) {
+    die(`jsonArgs is not valid JSON: ${e.message}`);
+  }
+}
+
+// JSON-RPC messages to send, in order. The stdio transport is newline-delimited.
+const messages = [
+  {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: {
+      protocolVersion: "2024-11-05",
+      capabilities: {},
+      clientInfo: { name: "mcp-call", version: "1.0.0" },
+    },
+  },
+  { jsonrpc: "2.0", method: "notifications/initialized" },
+  listOnly
+    ? { jsonrpc: "2.0", id: 2, method: "tools/list" }
+    : { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: toolArg, arguments: toolArgs } },
+];
+
+const child = spawn(server.command, server.args ?? [], {
+  env: { ...process.env, ...(server.env ?? {}) },
+  stdio: ["pipe", "pipe", "pipe"],
+});
+
+let stdout = "";
+let stderr = "";
+child.stdout.on("data", (d) => (stdout += d));
+child.stderr.on("data", (d) => (stderr += d));
+
+const timer = setTimeout(() => {
+  child.kill("SIGKILL");
+  die(`timed out after ${TIMEOUT_MS}ms waiting for ${serverArg}`);
+}, TIMEOUT_MS);
+
+child.on("error", (e) => {
+  clearTimeout(timer);
+  die(`failed to launch ${server.command}: ${e.message}`);
+});
+
+child.on("close", () => {
+  clearTimeout(timer);
+  finish();
+});
+
+// Send all messages, then close stdin so the server sees EOF and exits.
+for (const m of messages) child.stdin.write(JSON.stringify(m) + "\n");
+child.stdin.end();
+
+function finish() {
+  // Parse newline-delimited JSON; locate the response with id === 2.
+  let response;
+  for (const line of stdout.split("\n")) {
+    const t = line.trim();
+    if (!t) continue;
+    let obj;
+    try {
+      obj = JSON.parse(t);
+    } catch {
+      continue; // ignore non-JSON log lines
+    }
+    if (obj && obj.id === 2) response = obj;
+  }
+
+  if (!response) {
+    die(
+      `no response from ${serverArg}.` +
+        (stderr.trim() ? `\n--- server stderr ---\n${stderr.trim()}` : ""),
+    );
+  }
+
+  if (response.error) {
+    die(`server error: ${JSON.stringify(response.error)}`);
+  }
+
+  const result = response.result ?? {};
+
+  if (listOnly) {
+    const names = (result.tools ?? []).map((t) => t.name);
+    process.stdout.write(names.join("\n") + "\n");
+    process.exit(0);
+  }
+
+  // tools/call result: prefer the text content blocks; fall back to raw JSON.
+  const textParts = (result.content ?? [])
+    .filter((c) => c.type === "text")
+    .map((c) => c.text);
+  const out = textParts.length ? textParts.join("\n") : JSON.stringify(result, null, 2);
+  process.stdout.write(out + "\n");
+  process.exit(result.isError ? 1 : 0);
+}
