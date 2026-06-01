@@ -277,6 +277,8 @@ Once approved, squash-and-merge the PR using its number from Step 4/8, and delet
 
 ```bash
 gh pr merge <number> --squash --delete-branch
+# GitHub MCP backend (no gh): mcp__github__merge_pull_request({ owner, repo, pullNumber, merge_method: "squash" })
+#   NOTE: the MCP merge has NO delete-branch option — remote deletion is handled best-effort in Step 11.
 ```
 
 `gh pr merge --squash` collapses the branch's commits into a single commit on the default branch. `--delete-branch` removes the merged feature branch on `origin` (and the local copy, when run from inside the repo) once the merge succeeds — the branch's history now lives in the squash commit, so the standalone branch is redundant. Step 11 cleans up the local branch as a safety net in case it lingers.

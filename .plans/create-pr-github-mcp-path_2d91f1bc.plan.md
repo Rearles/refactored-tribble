@@ -20,7 +20,7 @@ related: ["improve-mcp-call-wrapper_1cf5556c.plan.md"]
 - [x] Update Step 2: default-branch fallback via `mcp__github__list_branches`
 - [x] Update Step 4: existing-PR check via `mcp__github__list_pull_requests`
 - [x] Update Step 7: PR creation via `mcp__github__create_pull_request`
-- [ ] Update Step 10: squash-merge via `mcp__github__merge_pull_request`; note no delete-branch
+- [x] Update Step 10: squash-merge via `mcp__github__merge_pull_request`; note no delete-branch
 - [ ] Update Step 11: make remote-branch deletion best-effort; report when it can't run
 - [ ] Update `skills/create-pr/SETUP.md` requirements to note the GitHub-MCP alternative
 - [ ] Update Guidelines; verify no unqualified `gh`-only path remains; confirm v4.3 (Verify)
