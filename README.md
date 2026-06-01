@@ -16,9 +16,10 @@ claude-tools/
 │   ├── audit-memory/         # Prune stale/duplicate lessons from assist-memory
 │   ├── continue-plan/        # Resume a paused or not-started plan
 │   ├── create-plan/          # Create a structured implementation plan
-│   ├── create-pr/            # Commit, push, open a GitHub PR, then summarize + squash-merge on approval
+│   ├── create-pr/            # Commit, push, open a GitHub PR, then summarize + squash-merge + delete branch on approval
 │   ├── implement-plan/       # Execute a plan step by step
 │   ├── list-plans/           # Status dashboard of all plans
+│   ├── new-branch/           # Create a feature branch off a freshly-pulled default branch
 │   ├── review-plan/          # Audit a plan before execution
 │   ├── seed-memory/          # Bootstrap assist-memory with starter lessons
 │   ├── skill-creator/        # Scaffold a new skill (SETUP.md + SKILL.md)
@@ -51,7 +52,8 @@ A full plan-driven development loop:
 
 ### Skills — GitHub workflow
 
-- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. After opening, it summarizes the changes, asks for explicit merge approval, then squash-merges and syncs the local default branch. Handles the full flow in one invocation.
+- **new-branch** — starts a new feature branch off an up-to-date base: resolves the repository's default branch from GitHub (never assuming `main`), checks it out, pulls the latest from `origin`, then creates the new branch off that freshly-pulled tip. Guards against a dirty working tree and pre-existing branch names.
+- **create-pr** — commits any uncommitted/untracked changes, updates `README.md` to reflect what's in the PR, pushes the branch to `origin`, and opens a pull request to the default branch. After opening, it summarizes the changes, asks for explicit merge approval, then squash-merges, deletes the merged branch (remote + local), and syncs the local default branch. Handles the full flow in one invocation.
 
 ### Skills — Memory
 

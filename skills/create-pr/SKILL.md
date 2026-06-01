@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Commit any uncommitted or untracked changes on the current branch, push it to GitHub with upstream set to origin, open a pull request to the repository's default branch, then summarize the changes and — after explicit approval — squash-merge the PR and sync the local default branch. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch committed, pushed, and up for review on GitHub.
+description: Commit any uncommitted or untracked changes on the current branch, push it to GitHub with upstream set to origin, open a pull request to the repository's default branch, then summarize the changes and — after explicit approval — squash-merge the PR, delete the merged branch, and sync the local default branch. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch committed, pushed, and up for review on GitHub.
 ---
 
 # Create PR
@@ -11,10 +11,10 @@ Commit any pending work on the current branch, push it to GitHub with upstream s
 
 | Field | Value |
 |---|---|
-| Version | 4.0 |
+| Version | 4.1 |
 | Updated | 2026-06-01 |
 
-Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11).
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch.
 
 ---
 
@@ -256,29 +256,33 @@ Never squash-merge without this explicit approval, even if Step 6 was already ap
 
 ## Step 10 — Squash & Merge
 
-Once approved, squash-and-merge the PR using its number from Step 4/8:
+Once approved, squash-and-merge the PR using its number from Step 4/8, and delete the merged feature branch:
 
 ```bash
-gh pr merge <number> --squash
+gh pr merge <number> --squash --delete-branch
 ```
 
-`gh pr merge --squash` collapses the branch's commits into a single commit on the default branch.
+`gh pr merge --squash` collapses the branch's commits into a single commit on the default branch. `--delete-branch` removes the merged feature branch on `origin` (and the local copy, when run from inside the repo) once the merge succeeds — the branch's history now lives in the squash commit, so the standalone branch is redundant. Step 11 cleans up the local branch as a safety net in case it lingers.
 
 - If the merge is **blocked** (failing required checks, unresolved reviews, merge conflicts, branch protection), do **not** force or override it — stop and report exactly what is blocking so the user can resolve it, then re-run.
 - If checks are still running and the merge can't complete immediately, surface that to the user rather than waiting indefinitely (offer `gh pr merge <number> --squash --auto` only if the user wants auto-merge once checks pass).
 
 ---
 
-## Step 11 — Sync the Local Default Branch
+## Step 11 — Sync the Default Branch & Prune the Local Feature Branch
 
-After a successful merge, check out the branch the PR merged into and pull the latest so local state matches origin:
+After a successful merge, check out the branch the PR merged into, pull the latest so local state matches origin, then delete the now-merged local feature branch:
 
 ```bash
 git checkout "$DEFAULT"
 git pull origin "$DEFAULT"
+
+# Prune the merged feature branch locally (safety net — `--delete-branch` in
+# Step 10 usually removes it already; this catches the case where it lingers)
+git branch -d "$BRANCH" 2>/dev/null || true
 ```
 
-This brings the squash-merged commit into your local default branch so subsequent work starts from the merged state. Report the new HEAD commit (`git log --oneline -1`) to confirm the sync.
+The pull brings the squash-merged commit into your local default branch so subsequent work starts from the merged state. The remote feature branch was already deleted by `--delete-branch` in Step 10; `git branch -d` then removes the local copy. Use `-d` (not `-D`) so git refuses if the branch somehow isn't merged — if that happens, surface it rather than force-deleting. Report the new HEAD commit (`git log --oneline -1`) to confirm the sync.
 
 ---
 
@@ -301,5 +305,5 @@ If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/c
 - All write actions through PR creation (commit, push, PR) happen in Step 7 after the Step 6 confirmation; Steps 1–5 are read-only analysis.
 - After creating the PR, always post a plain-language summary of the changes (Step 8) before asking about merge.
 - **Merging is a separate, explicit gate (Step 9).** Never squash-merge without distinct approval, even after the Step 6 confirmation. If the user declines, leave the PR open.
-- Always use a **squash** merge (`gh pr merge --squash`). Never force or override a blocked merge — surface branch-protection/check failures and let the user resolve them.
-- After a successful merge, always sync the local default branch (`git checkout "$DEFAULT" && git pull origin "$DEFAULT"`) so local state matches origin.
+- Always use a **squash** merge with branch cleanup (`gh pr merge --squash --delete-branch`). Never force or override a blocked merge — surface branch-protection/check failures and let the user resolve them.
+- After a successful merge, always delete the merged feature branch (`--delete-branch` on the remote, `git branch -d "$BRANCH"` locally) and sync the local default branch (`git checkout "$DEFAULT" && git pull origin "$DEFAULT"`) so local state matches origin. Use `git branch -d` (never `-D`) so an unexpectedly-unmerged branch is surfaced, not force-deleted.
