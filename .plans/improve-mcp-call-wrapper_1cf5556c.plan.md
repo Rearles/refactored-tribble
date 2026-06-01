@@ -2,7 +2,7 @@
 title: "Research and implement improvements and optimizations to the scripts/mcp-call.mjs MCP stdio wrapper and the assist-mcp-fallback skill"
 type: "feature"
 created: "2026-06-01"
-status: in-progress
+status: complete
 related: []
 ---
 
@@ -24,7 +24,7 @@ related: []
 - [x] Add `--batch <file.ndjson>` issuing multiple calls over one process
 - [x] Create `scripts/mcp-call.test.mjs` smoke test against a temp DB
 - [x] Update `skills/assist-mcp-fallback/{SKILL,SETUP}.md` for new flags; bump version
-- [ ] Update `README.md` wrapper entry; run smoke test + manual matrix, confirm green
+- [x] Update `README.md` wrapper entry; run smoke test + manual matrix, confirm green
 
 ## Notes
 

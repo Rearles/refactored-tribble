@@ -28,7 +28,8 @@ claude-tools/
 │   ├── using-assist-memory/  # Consult/capture lessons at the start and end of tasks
 │   └── using-assist-skill/   # Consult/capture skill-improvement observations when using a skill
 ├── scripts/                  # Repo tooling
-│   └── mcp-call.mjs          # Stdio MCP client — call assist-* tools from the CLI as a session-independent fallback
+│   ├── mcp-call.mjs          # Stdio MCP client — call assist-* tools from the CLI as a session-independent fallback
+│   └── mcp-call.test.mjs     # Smoke test for mcp-call.mjs (runs against a throwaway temp DB)
 ├── .claude/                  # SessionStart hook: builds servers, writes .mcp.json, links skills
 ├── .mcp.json                 # Project-scoped MCP registration (generated from mcp-servers/)
 └── CLAUDE.md                 # Top-level instructions for Claude Code
@@ -71,7 +72,7 @@ A full plan-driven development loop:
 ### Skills — Meta
 
 - **skill-creator** — scaffolds a new skill directory under `skills/` with correctly formatted `SETUP.md` and `SKILL.md` files matching repo conventions.
-- **assist-mcp-fallback** — keeps the assist-memory / assist-skill loops working when their MCP tools aren't connected in the session: routes the same `memory_*` / `skill_*` calls through the `scripts/mcp-call.mjs` stdio wrapper, which performs the MCP handshake, calls one tool, and prints the result. The `using-assist-memory` and `using-assist-skill` skills point at it as a fallback so the consult-then-capture habits never silently break.
+- **assist-mcp-fallback** — keeps the assist-memory / assist-skill loops working when their MCP tools aren't connected in the session: routes the same `memory_*` / `skill_*` calls through the `scripts/mcp-call.mjs` stdio wrapper, which performs the MCP handshake, calls the tool(s), and prints the result. The wrapper supports inline/`@file`/stdin args, `--json` (full result), `--schema <tool>`, `--timeout`, and `--batch` (many calls over one process per server — a multi-call loop in roughly the time of one). The `using-assist-memory` and `using-assist-skill` skills point at it as a fallback so the consult-then-capture habits never silently break.
 
 ## Getting started
 
