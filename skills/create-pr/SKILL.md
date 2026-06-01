@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Commit any uncommitted or untracked changes on the current branch, push it to GitHub with upstream set to origin, then open a pull request to the repository's default branch. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch committed, pushed, and up for review on GitHub.
+description: Commit any uncommitted or untracked changes on the current branch, push it to GitHub with upstream set to origin, open a pull request to the repository's default branch, then summarize the changes and — after explicit approval — squash-merge the PR and sync the local default branch. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch committed, pushed, and up for review on GitHub.
 ---
 
 # Create PR
@@ -11,10 +11,10 @@ Commit any pending work on the current branch, push it to GitHub with upstream s
 
 | Field | Value |
 |---|---|
-| Version | 3.0 |
-| Updated | 2026-05-29 |
+| Version | 4.0 |
+| Updated | 2026-06-01 |
 
-Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing.
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11).
 
 ---
 
@@ -211,9 +211,80 @@ If `git push` is **rejected** (the remote has commits you don't), stop and repor
 
 ---
 
-## Step 8 — Capture Lessons
+## Step 8 — Summarize the PR
 
-If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/commit conventions, a recurring `gh` or push gotcha), record it via the Lesson Capture Procedure in the `using-assist-memory` skill — search first to dedup, then prefer `memory_update_lesson` over `memory_add_lesson`. Most runs produce nothing worth saving; that restraint is expected.
+Immediately after the PR is created (or updated), post a concise **summary of what changed in the PR** to the user in chat. This is a human-readable recap to orient the user before they decide whether to merge — not a re-paste of the PR body.
+
+Build it from the same diff you analyzed in Step 4:
+
+```bash
+git log --oneline "$DEFAULT".."$BRANCH"   # commits landing in the PR
+git diff --stat "$DEFAULT"...HEAD          # files changed, insertions/deletions
+```
+
+Present:
+
+```
+PR #<n> created: <url>
+
+Summary of changes:
+- <grouped bullet of what changed, file/area oriented>
+- <…>
+
+Files: <N changed, +X / −Y>
+```
+
+Keep it tight — a few bullets that capture the substance, not a file-by-file dump.
+
+---
+
+## Step 9 — Request Merge Approval
+
+After showing the summary, explicitly ask the user whether to merge:
+
+```
+Merge PR #<n> into <default> with a squash merge? [yes / no]
+```
+
+This is a **separate gate** from the Step 6 confirmation — committing/pushing and merging are distinct decisions. Wait for the user's response:
+- Any affirmative (`yes`, `y`, `merge`, `go`) → proceed to Step 10.
+- **`no`** (or anything non-affirmative) → stop here; leave the PR open for review and report that it's awaiting review. Do not merge.
+
+Never squash-merge without this explicit approval, even if Step 6 was already approved.
+
+---
+
+## Step 10 — Squash & Merge
+
+Once approved, squash-and-merge the PR using its number from Step 4/8:
+
+```bash
+gh pr merge <number> --squash
+```
+
+`gh pr merge --squash` collapses the branch's commits into a single commit on the default branch.
+
+- If the merge is **blocked** (failing required checks, unresolved reviews, merge conflicts, branch protection), do **not** force or override it — stop and report exactly what is blocking so the user can resolve it, then re-run.
+- If checks are still running and the merge can't complete immediately, surface that to the user rather than waiting indefinitely (offer `gh pr merge <number> --squash --auto` only if the user wants auto-merge once checks pass).
+
+---
+
+## Step 11 — Sync the Local Default Branch
+
+After a successful merge, check out the branch the PR merged into and pull the latest so local state matches origin:
+
+```bash
+git checkout "$DEFAULT"
+git pull origin "$DEFAULT"
+```
+
+This brings the squash-merged commit into your local default branch so subsequent work starts from the merged state. Report the new HEAD commit (`git log --oneline -1`) to confirm the sync.
+
+---
+
+## Step 12 — Capture Lessons
+
+If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/commit/merge conventions, a recurring `gh` or push gotcha), record it via the Lesson Capture Procedure in the `using-assist-memory` skill — search first to dedup, then prefer `memory_update_lesson` over `memory_add_lesson`. Most runs produce nothing worth saving; that restraint is expected.
 
 ---
 
@@ -227,4 +298,8 @@ If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/c
 - If an open PR already exists for the branch, the commit + push updates it; do not create a duplicate.
 - Assume the remote is `origin`; if `git remote` shows a different name, substitute it throughout.
 - The PR base is always the repository's default branch resolved from GitHub — never assumed to be `main`.
-- All mutating actions (commit, push, PR) happen in Step 7 after a single confirmation; Steps 1–5 are read-only analysis.
+- All write actions through PR creation (commit, push, PR) happen in Step 7 after the Step 6 confirmation; Steps 1–5 are read-only analysis.
+- After creating the PR, always post a plain-language summary of the changes (Step 8) before asking about merge.
+- **Merging is a separate, explicit gate (Step 9).** Never squash-merge without distinct approval, even after the Step 6 confirmation. If the user declines, leave the PR open.
+- Always use a **squash** merge (`gh pr merge --squash`). Never force or override a blocked merge — surface branch-protection/check failures and let the user resolve them.
+- After a successful merge, always sync the local default branch (`git checkout "$DEFAULT" && git pull origin "$DEFAULT"`) so local state matches origin.
