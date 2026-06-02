@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Commit any uncommitted or untracked changes on the current branch, push it to GitHub with upstream set to origin, open a pull request to the repository's default branch, then summarize the changes and — after explicit approval — delegate to the merge-pr skill to handle readiness checks, method selection, merge execution, and branch cleanup. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch committed, pushed, and up for review on GitHub.
+description: Commit any uncommitted or untracked changes on the current branch, push it to GitHub with upstream set to origin, open a pull request to the repository's default branch, then summarize the changes and — after explicit approval — check readiness, merge with the chosen method (squash/merge/rebase), delete the merged branch, and sync the local default branch. Use when the user asks to "create a PR", "open a pull request", "make a PR", "push and PR this branch", or wants the current branch committed, pushed, and up for review on GitHub.
 ---
 
 # Create PR
@@ -11,10 +11,10 @@ Commit any pending work on the current branch, push it to GitHub with upstream s
 
 | Field | Value |
 |---|---|
-| Version | 4.4 |
+| Version | 4.5 |
 | Updated | 2026-06-02 |
 
-Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch. **v4.2:** added Step 13 — capture skill observations via `using-assist-skill`. **v4.3:** documented a **GitHub MCP execution path** so the skill works in sessions without the `gh` CLI (e.g. Claude Code on the web), and made remote-branch deletion **best-effort** (it can't always complete via MCP / a restricted git proxy). **v4.4:** Steps 10–11 (squash-merge and branch cleanup) replaced by delegation to the `merge-pr` skill — readiness checks, merge method selection, merge execution, and cleanup are now handled there.
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch. **v4.2:** added Step 13 — capture skill observations via `using-assist-skill`. **v4.3:** documented a **GitHub MCP execution path** so the skill works in sessions without the `gh` CLI (e.g. Claude Code on the web), and made remote-branch deletion **best-effort** (it can't always complete via MCP / a restricted git proxy). **v4.4:** Steps 10–11 replaced by delegation to the `merge-pr` skill. **v4.5:** reverted delegation — merge steps are self-contained again; incorporated `merge-pr`'s readiness check and blocker-surfacing into Steps 10–11; Step 9 now offers all three merge methods instead of hardcoding squash.
 
 ---
 
@@ -54,9 +54,10 @@ This skill is written with the **`gh` CLI** as the default backend. In sessions 
 | Resolve default branch | `gh repo view --json defaultBranchRef` | `mcp__github__list_branches` (+ repo metadata) |
 | Check existing PR | `gh pr list --head "$BRANCH"` | `mcp__github__list_pull_requests` (`head: "<owner>:<branch>"`, `state: "open"`) |
 | Create PR | `gh pr create` | `mcp__github__create_pull_request` |
-| Squash-merge | `gh pr merge --squash --delete-branch` | `mcp__github__merge_pull_request` (`merge_method: "squash"`) — **no delete-branch option** |
+| Fetch PR state | `gh pr view <number> --json ...` | `mcp__github__pull_request_read` |
+| Merge | `gh pr merge <number> --<method> --delete-branch` | `mcp__github__merge_pull_request` (`merge_method: "<squash\|merge\|rebase>"`) — **no delete-branch option** |
 
-The steps below show the `gh` form; substitute the MCP call when `gh` is unavailable. Local `git` operations (commit, push, branch prune) are the same either way — though a restricted git proxy may block branch-delete pushes (see Step 11).
+The steps below show the `gh` form; substitute the MCP call when `gh` is unavailable. Local `git` operations (commit, push, branch prune) are the same either way — though a restricted git proxy may block branch-delete pushes (see Step 13).
 
 ---
 
@@ -257,44 +258,122 @@ Keep it tight — a few bullets that capture the substance, not a file-by-file d
 
 ## Step 9 — Request Merge Approval
 
-After showing the summary, explicitly ask the user whether to merge:
+After showing the summary, ask whether to merge and which method to use:
 
 ```
-Merge PR #<n> into <default>? [yes / no]
+Merge PR #<n> into <default>?
+  [squash]  — one commit on <default>, clean linear history  (recommended)
+  [merge]   — explicit merge commit, preserves branch history
+  [rebase]  — replay commits onto <default>, no merge commit
+  [no]      — leave PR open for review
 ```
 
 This is a **separate gate** from the Step 6 confirmation — committing/pushing and merging are distinct decisions. Wait for the user's response:
-- Any affirmative (`yes`, `y`, `merge`, `go`) → proceed to Step 10.
-- **`no`** (or anything non-affirmative) → stop here; leave the PR open for review and report that it's awaiting review. Do not merge.
+- **`squash`**, **`merge`**, or **`rebase`** → record as `$METHOD` and proceed to Step 10.
+- **`no`** (or anything non-affirmative) → stop here; leave the PR open and report it's awaiting review.
 
 Never merge without this explicit approval, even if Step 6 was already approved.
 
 ---
 
-## Step 10 — Delegate to merge-pr
+## Step 10 — Readiness Check
 
-Hand off to the **`merge-pr`** skill. The PR number is already known from Step 4/7 — pass it directly and skip `merge-pr`'s Step 2 (PR identification). `merge-pr` handles everything from here:
+Fetch the current PR state and evaluate four conditions silently:
 
-- **Step 3** — Readiness check (CI status, draft state, merge conflicts, required reviews)
-- **Step 4** — Surface blockers (fix-first / merge-anyway / cancel)
-- **Step 5** — Merge method selection (squash / merge / rebase)
-- **Step 6** — Perform the merge
-- **Step 7** — Post-merge cleanup (checkout default, pull, delete local branch)
-- **Steps 8–9** — Lesson and skill observation capture for the merge
+```bash
+gh pr view <number> --json number,title,state,isDraft,mergeable,statusCheckRollup,reviews,headRefName,baseRefName,url
+# GitHub MCP backend: mcp__github__pull_request_read({ owner, repo, pullNumber: <number> })
+```
 
-Return here for Step 11 only after `merge-pr` completes.
+| Check | Source field | Pass condition |
+|---|---|---|
+| **Not a draft** | `isDraft` | `false` |
+| **CI passing** | `statusCheckRollup` | all checks `SUCCESS` or `NEUTRAL`; no `FAILURE` or `PENDING` |
+| **Mergeable** | `mergeable` | `MERGEABLE` (not `CONFLICTING` or `UNKNOWN`) |
+| **Reviews** | `reviews` | at least one `APPROVED`; no `CHANGES_REQUESTED` pending |
+
+If all checks pass, skip Step 11 and proceed directly to Step 12.
 
 ---
 
-## Step 11 — Capture Lessons
+## Step 11 — Surface Blockers
 
-If this run surfaced a **reusable, non-obvious, durable** insight about the *creation* side — commit conventions, PR body style, a push gotcha, README update patterns — record it via the Lesson Capture Procedure in the `using-assist-memory` skill (search first to dedup, prefer `memory_update_lesson` over `memory_add_lesson`). Merge-specific lessons are captured by `merge-pr`; skip duplicating them here. Most runs produce nothing worth saving; that restraint is expected.
+If any check failed, report:
+
+```
+PR #<n>: <title>
+<url>
+
+Blockers:
+  [!] Draft — mark ready for review before merging
+  [!] CI failing — <comma-separated list of failed check names>
+  [!] Merge conflict — rebase or resolve conflicts first
+  [!] Awaiting review — no approvals, or changes requested
+
+How to proceed? [fix-first / merge-anyway / cancel]
+```
+
+- **fix-first** → stop here; let the user resolve and re-run from Step 9.
+- **merge-anyway** → proceed despite blockers; log the active blockers in the final merge report — do not silently merge broken code.
+- **cancel** → stop; leave the PR open. The PR was already created successfully in Step 7 — canceling here only skips the merge.
 
 ---
 
-## Step 12 — Capture Skill Observations (using-assist-skill)
+## Step 12 — Perform Merge
 
-Separately from any lesson about the *work* (Step 11), ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
+Merge using `$METHOD` and delete the remote branch:
+
+```bash
+gh pr merge <number> --<squash|merge|rebase> --delete-branch
+# GitHub MCP backend (no gh): mcp__github__merge_pull_request({ owner, repo, pullNumber: <number>, merge_method: "<squash|merge|rebase>" })
+#   NOTE: the MCP merge has NO delete-branch option — remote deletion is handled best-effort in Step 13.
+```
+
+If the merge is **blocked** by branch protection, a required check, or an unresolved conflict, do **not** force or override it — stop and report exactly what is blocking so the user can resolve it, then re-run.
+
+---
+
+## Step 13 — Sync the Default Branch & Clean Up
+
+After a successful merge, sync the local default branch and remove the merged feature branch:
+
+```bash
+git checkout "$DEFAULT"
+git pull --ff-only origin "$DEFAULT"
+
+# Remote branch: with `gh pr merge --delete-branch` (Step 12) it's already gone.
+# On the GitHub MCP backend there is no delete-branch, so attempt it here — best-effort:
+git push origin --delete "$BRANCH" || true
+#   A restricted git proxy may reject this (e.g. HTTP 403), and branch protection can
+#   block it too. If it can't complete, the merged remote branch simply remains — that
+#   is NOT a failure: report it and point the user at the GitHub UI "Delete branch"
+#   button or the repo's "automatically delete head branches" setting. Never force it.
+
+# Prune the merged feature branch locally
+git branch -d "$BRANCH" 2>/dev/null || true
+```
+
+Use `git branch -d` (never `-D`) so an unexpectedly-unmerged branch is surfaced, not force-deleted.
+
+Report:
+```
+Merged:  PR #<n> — <title>
+Method:  <squash|merge|rebase>
+Remote branch deleted: <branch>
+Local:   <default> at <short sha>
+```
+
+---
+
+## Step 14 — Capture Lessons
+
+If this run surfaced a **reusable, non-obvious, durable** insight (a repo's PR/commit/merge conventions, CI requirements, a recurring `gh` or push gotcha), record it via the Lesson Capture Procedure in the `using-assist-memory` skill — search first to dedup, then prefer `memory_update_lesson` over `memory_add_lesson`. Most runs produce nothing worth saving; that restraint is expected.
+
+---
+
+## Step 15 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the *work* (Step 14), ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
 
 ---
 
@@ -312,4 +391,6 @@ Separately from any lesson about the *work* (Step 11), ask whether **this skill 
 - All write actions through PR creation (commit, push, PR) happen in Step 7 after the Step 6 confirmation; Steps 1–5 are read-only analysis.
 - After creating the PR, always post a plain-language summary of the changes (Step 8) before asking about merge.
 - **Merging is a separate, explicit gate (Step 9).** Never merge without distinct approval, even after the Step 6 confirmation. If the user declines, leave the PR open.
-- When the user approves, delegate entirely to the `merge-pr` skill (Step 10) — do not duplicate its readiness checks, merge logic, or cleanup here.
+- Default to recommending **squash**; accept merge or rebase if the user chooses them.
+- If CI is failing and the user proceeds with `merge-anyway`, log the active blockers in the merge report — do not silently merge broken code.
+- After a successful merge, sync the local default branch and clean up the merged feature branch. Use `git branch -d` (never `-D`). **Remote deletion is best-effort** — automatic with `gh --delete-branch`, attempted via `git push origin --delete` on the MCP backend, and possibly blocked by a restricted proxy or branch protection. When it can't complete, report it and point the user at the GitHub UI — never force it.
