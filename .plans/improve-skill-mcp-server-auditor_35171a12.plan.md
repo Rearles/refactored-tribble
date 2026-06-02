@@ -2,7 +2,7 @@
 title: "Improve skill: mcp-server-auditor"
 type: refactor
 created: "2026-06-02"
-status: not-started
+status: complete
 related: ["improve-skill-skill-auditor_83a8278e.plan.md"]
 ---
 

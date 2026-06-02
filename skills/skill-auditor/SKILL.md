@@ -61,6 +61,12 @@ I'll audit N skills in this order:
 Ready to start? [yes / no]
 ```
 
+Then ask:
+"Audit all N skills, or specific ones? [all / list names]"
+
+- If the user responds `all`, proceed with the full list.
+- If the user names specific skills, restrict the audit order to those skills only — still placing `skill-auditor` last if it is included.
+
 Do not begin auditing until the user confirms.
 
 ---

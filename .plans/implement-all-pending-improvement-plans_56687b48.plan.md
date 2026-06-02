@@ -2,7 +2,7 @@
 title: "Implement all pending improvement plans"
 type: feature
 created: "2026-06-02"
-status: not-started
+status: in-progress
 related: [
   "improve-mcp-server-assist-memory_b1c6943d.plan.md",
   "improve-mcp-server-assist-skill_600823ad.plan.md",
@@ -33,17 +33,17 @@ related: [
 - [x] Update `mcp-servers/assist-memory/README.md` — add session-start.sh auto-build/register callout after "Verify it works" section
 - [x] Update `mcp-servers/assist-memory/src/smoke-test.ts` — add pagination test block (5 lessons, limit=2 pages)
 - [x] Update `mcp-servers/assist-skill/src/smoke-test.ts` — add pagination test block (5 observations, limit=2 pages)
-- [ ] Update `skills/archive-plan/SKILL.md` — add related: surfacing sub-step to Step 7
-- [ ] Update `skills/assist-mcp-fallback/SKILL.md` and `skills/list-plans/SKILL.md` — add Capture Skill Observations closing step to each
-- [ ] Update `skills/audit-memory/SKILL.md` — add MCP fallback block after memory_list_lessons call in Step 2
-- [ ] Update `skills/implement-plan/SKILL.md` — expand description: frontmatter with additional trigger phrases
-- [ ] Update `skills/mcp-server-auditor/SKILL.md` — add filter prompt to Step 2 and fix Step 3 re-read wording
-- [ ] Update `skills/new-branch/SKILL.md`, `skills/review-plan/SKILL.md`, and `skills/split-plan/SKILL.md` — add Capture Lessons closing step to each
-- [ ] Update `skills/skill-auditor/SKILL.md` — add filter prompt to Step 2
-- [ ] Update `skills/skill-creator/SKILL.md` — make Step 6 activation check for session-start.sh before offering manual symlink
-- [ ] Update `skills/using-assist-memory/SKILL.md` — append ## Guidelines footer
-- [ ] Update `skills/using-assist-skill/SKILL.md` — append ## Guidelines footer
-- [ ] Commit all changes and mark all 15 child plans complete (set frontmatter status: complete)
+- [x] Update `skills/archive-plan/SKILL.md` — add related: surfacing sub-step to Step 7
+- [x] Update `skills/assist-mcp-fallback/SKILL.md` and `skills/list-plans/SKILL.md` — add Capture Skill Observations closing step to each
+- [x] Update `skills/audit-memory/SKILL.md` — add MCP fallback block after memory_list_lessons call in Step 2
+- [x] Update `skills/implement-plan/SKILL.md` — expand description: frontmatter with additional trigger phrases
+- [x] Update `skills/mcp-server-auditor/SKILL.md` — add filter prompt to Step 2 and fix Step 3 re-read wording
+- [x] Update `skills/new-branch/SKILL.md`, `skills/review-plan/SKILL.md`, and `skills/split-plan/SKILL.md` — add Capture Lessons closing step to each
+- [x] Update `skills/skill-auditor/SKILL.md` — add filter prompt to Step 2
+- [x] Update `skills/skill-creator/SKILL.md` — make Step 6 activation check for session-start.sh before offering manual symlink
+- [x] Update `skills/using-assist-memory/SKILL.md` — append ## Guidelines footer
+- [x] Update `skills/using-assist-skill/SKILL.md` — append ## Guidelines footer
+- [~] Commit all changes and mark all 15 child plans complete (set frontmatter status: complete)
 
 ## Notes
 

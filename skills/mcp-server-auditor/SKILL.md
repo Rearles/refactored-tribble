@@ -68,13 +68,19 @@ I'll audit N MCP servers in this order:
 Ready to start? [yes / no]
 ```
 
+Then ask:
+"Audit all N servers, or specific ones? [all / list names]"
+
+- If the user responds `all`, proceed with the full list.
+- If the user names specific servers, restrict the audit order to those servers only.
+
 Do not begin auditing until the user confirms.
 
 ---
 
 ## Step 3 — Audit Each Server
 
-For each server in the confirmed order, re-read its source files (for freshness), then evaluate against this twelve-point quality checklist:
+For each server in the confirmed order, re-read the same files listed in Step 2 (for freshness), then evaluate against this twelve-point quality checklist:
 
 | Check | Question to ask |
 |-------|----------------|

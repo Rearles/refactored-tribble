@@ -2,7 +2,7 @@
 title: "Improve skill: implement-plan"
 type: refactor
 created: "2026-06-02"
-status: not-started
+status: complete
 related: []
 ---
 

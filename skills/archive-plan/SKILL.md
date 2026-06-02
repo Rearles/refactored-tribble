@@ -91,10 +91,17 @@ git commit -m "Archive plan: <title>"
 
 ## Step 7 — Report
 
+1. Output the archive summary:
 ```
 Archived: .plans/<filename>
 Reason: <reason>
 Lessons captured: <N or "none">
+```
+
+2. Read the `related:` frontmatter field of the archived plan. If any filenames are listed, include them in the report:
+```
+Related plans: <filename>, <filename>
+Check whether these should also be archived.
 ```
 
 ---

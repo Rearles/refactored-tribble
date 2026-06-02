@@ -158,3 +158,12 @@ All available assist-memory MCP tools:
 | `memory_get_lesson` | Fetch a single lesson by ID |
 | `memory_list_lessons` | List all lessons (useful for auditing the store) |
 | `memory_delete_lesson` | Delete a lesson by ID |
+
+---
+
+## Guidelines
+
+- Always search before adding — `memory_search_lessons` first, then prefer `memory_update_lesson` over `memory_add_lesson`
+- The bar for capture is high: reusable, non-obvious, durable insights only — not task-specific observations
+- Silent restraint is correct. Most tasks produce nothing worth capturing.
+- Record usage with `memory_record_used` for every lesson that shapes a decision, not just ones you quote directly

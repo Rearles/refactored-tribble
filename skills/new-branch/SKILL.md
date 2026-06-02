@@ -105,6 +105,12 @@ Separately from any lesson about the *work*, ask whether **this skill itself** s
 
 ---
 
+## Step 6 — Capture Lessons (using-assist-memory)
+
+If this run surfaced a reusable, non-obvious, durable insight about branching workflows or naming conventions, record it via the Lesson Capture Procedure in `using-assist-memory` (search first to dedup, prefer `memory_update_lesson` over `memory_add_lesson`). Most runs produce nothing worth saving — silent restraint is correct.
+
+---
+
 ## Guidelines
 
 - Always branch off a **freshly-pulled** default branch, never off whatever happens to be checked out — that is the whole point of this skill.
