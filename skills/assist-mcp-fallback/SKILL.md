@@ -78,6 +78,12 @@ The store is the **same SQLite database** the native tools use (`~/.claude-tools
 
 ---
 
+## Step 3 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the work, ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it: search first (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`.
+
+---
+
 ## Guidelines
 
 - **Native first, wrapper as fallback.** Only reach for the wrapper when the `memory_*` / `skill_*` tools aren't directly callable.

@@ -1,6 +1,6 @@
 ---
 name: implement-plan
-description: Execute implementation plans from .plans/ directory, working through todos step by step and updating the plan file to track progress. Use after create-plan to begin implementing a newly created not-started plan. Integrates with using-assist-memory to consult lessons before starting and capture durable insights after completing.
+description: Execute implementation plans from .plans/ directory, working through todos step by step and updating the plan file to track progress. Use when the user says 'implement', 'execute', 'start working on', 'begin', 'run this plan', 'let's do this plan', 'pick up this plan', or otherwise wants to start turning a `.plan.md` file into code. Integrates with using-assist-memory to consult lessons before starting and capture durable insights after completing.
 ---
 
 # Implement Plan

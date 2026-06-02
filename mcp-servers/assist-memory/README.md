@@ -49,6 +49,11 @@ npm run smoke-test
 
 This exercises the SQLite layer end-to-end against a throwaway temp database. You should see a series of `✓` lines and `🎉 All smoke tests passed.` at the end.
 
+> **In this repo:** The `SessionStart` hook (`.claude/scripts/session-start.sh`) runs
+> `npm install && npm run build` for every server under `mcp-servers/` automatically,
+> and regenerates `.mcp.json` so the server is registered each session. No manual
+> build or config step is needed for Claude Code in this repo.
+
 ### 3. Wire it into Claude Desktop
 
 Find your Claude Desktop config file:

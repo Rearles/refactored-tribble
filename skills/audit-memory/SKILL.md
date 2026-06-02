@@ -26,6 +26,11 @@ Call `memory_list_lessons` to retrieve all lessons. Report the store state:
 assist-memory store: N lessons total
 ```
 
+If the MCP tools aren't available in this session, route through the fallback:
+```bash
+node scripts/mcp-call.mjs assist-memory memory_list_lessons '{}'
+```
+
 If the store is empty, output "Nothing to audit." and stop.
 
 ---

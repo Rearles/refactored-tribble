@@ -163,3 +163,12 @@ All available assist-skill MCP tools:
 | `skill_get_observation` | Fetch a single observation by ID |
 | `skill_list_observations` | List/filter observations (useful for triaging the backlog) |
 | `skill_delete_observation` | Delete an observation by ID (for junk only) |
+
+---
+
+## Guidelines
+
+- Always search before capturing — `skill_search_observations` first, then prefer `skill_update_observation` over `skill_capture_observation`
+- The bar for capture is high: actionable, durable observations about the skill itself — not about the work done during the run
+- Silent restraint is correct. Most skill runs produce nothing worth capturing.
+- Record usage with `skill_record_used` for every observation that shapes a decision, not just ones you quote directly

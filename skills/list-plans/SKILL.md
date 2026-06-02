@@ -64,6 +64,12 @@ If the user passes an argument (e.g. `list-plans active`), apply the filter:
 
 ---
 
+## Step 4 — Capture Skill Observations (using-assist-skill)
+
+Separately from any lesson about the work, ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it: search first (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`.
+
+---
+
 ## Guidelines
 
 - Read each plan file once; do not re-read during display

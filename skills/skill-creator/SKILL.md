@@ -180,17 +180,13 @@ Confirm the scaffold is correct before reporting done:
 
 ## Step 6 — Offer to Activate
 
-The skill is inert until symlinked. Offer to activate it for the user:
+Check whether skill symlinking is handled automatically:
 
-```
-Skill scaffolded: skills/<name>/
-  - SKILL.md
-  - SETUP.md
-
-Activate it now (symlink into ~/.claude/skills/)? [yes / no]
-```
-
-On **yes**, run the symlink command from SETUP.md and verify with `ls -l`. Remind the user to restart their Claude Code session so it re-scans skills.
+- If `.claude/scripts/session-start.sh` exists and contains `~/.claude/skills`, inform the user:
+  "This repo auto-symlinks skills via session-start.sh. `<name>` will be active on the next session start — no manual step needed. Restart your Claude Code session to pick it up now."
+- Otherwise, offer the manual symlink as before:
+  "Activate it now (symlink into ~/.claude/skills/)? [yes / no]"
+  On **yes**, run the symlink command from SETUP.md and verify with `ls -l`.
 
 ---
 

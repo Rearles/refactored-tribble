@@ -127,6 +127,12 @@ Separately from any lesson about the *work*, ask whether **this skill itself** s
 
 ---
 
+## Step 10 — Capture Lessons (using-assist-memory)
+
+If this review surfaced a reusable, non-obvious, durable insight about plan quality, scoping, or structure, record it via the Lesson Capture Procedure in `using-assist-memory` (search first to dedup, prefer `memory_update_lesson` over `memory_add_lesson`). Most reviews produce nothing worth saving — silent restraint is correct.
+
+---
+
 ## Guidelines
 
 - This skill is read-only except when the user approves adjustments in Step 8

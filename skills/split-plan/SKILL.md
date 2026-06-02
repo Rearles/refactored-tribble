@@ -119,6 +119,12 @@ Separately from any lesson about the *work*, ask whether **this skill itself** s
 
 ---
 
+## Step 9 — Capture Lessons (using-assist-memory)
+
+If this split surfaced a reusable, non-obvious, durable insight about plan decomposition or split-point selection, record it via the Lesson Capture Procedure in `using-assist-memory` (search first to dedup, prefer `memory_update_lesson` over `memory_add_lesson`). Most runs produce nothing worth saving — silent restraint is correct.
+
+---
+
 ## Guidelines
 
 - The split point should be a natural domain boundary, not an arbitrary line count (see `using-assist-memory` lesson on this)
