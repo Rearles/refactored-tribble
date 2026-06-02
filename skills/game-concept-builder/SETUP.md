@@ -44,6 +44,14 @@ In a Claude Code session, run `/skills` (or check the skills list). `game-concep
 - Confirm `SKILL.md` frontmatter is valid YAML with `name` and `description` fields.
 - Restart the Claude Code session so it re-scans skills at startup.
 
+## Dependencies — the assist stores
+
+This skill leans on the repo's MCP servers and stays in sync with the design doc:
+
+- **`assist-project`** holds the progress tracker (`scope: "progress"`, keys `tracker` and `current`), structured design facts, and a mirror of the §15.3 decision log. **Scoping rule:** facts partition by `basename(cwd)` of the server process, so all `assist-project` calls must run with the **build-repo root** as the working directory or facts scatter across partitions.
+- **`assist-memory`** holds reusable *process* lessons, consulted at the start and captured at the end.
+- Build the servers first (`npm install && npm run build` under `mcp-servers/<name>/`). If they aren't connected natively in the session, the skill routes the same calls through the **`assist-mcp-fallback`** skill's wrapper (`scripts/mcp-call.mjs`) — which must likewise be invoked from the build-repo root for correct project scoping.
+
 ## What the skill produces
 
 - A single living **`docs/GameConceptDocument.md`** in the **build repo** (not this toolbelt) — a comprehensive Game Concept Document built across a fixed 15-section framework (Concept · Game Mechanic · Challenge · World · Levels · Bosses · Enemies · Obstacles · Player · Economy · Game Flow · Controls/UI · Audio & Visual Identity · Technical Foundation · Scope & Roadmap) through a guided, exploratory interview. The tech stack is deliberately deferred until §14. It grows in place across sessions and remains the source of truth for the game's design.
