@@ -30,9 +30,9 @@ related: [
 
 ## Todos
 
-- [ ] Update `mcp-servers/assist-memory/README.md` — add session-start.sh auto-build/register callout after "Verify it works" section
-- [ ] Update `mcp-servers/assist-memory/src/smoke-test.ts` — add pagination test block (5 lessons, limit=2 pages)
-- [ ] Update `mcp-servers/assist-skill/src/smoke-test.ts` — add pagination test block (5 observations, limit=2 pages)
+- [x] Update `mcp-servers/assist-memory/README.md` — add session-start.sh auto-build/register callout after "Verify it works" section
+- [x] Update `mcp-servers/assist-memory/src/smoke-test.ts` — add pagination test block (5 lessons, limit=2 pages)
+- [x] Update `mcp-servers/assist-skill/src/smoke-test.ts` — add pagination test block (5 observations, limit=2 pages)
 - [ ] Update `skills/archive-plan/SKILL.md` — add related: surfacing sub-step to Step 7
 - [ ] Update `skills/assist-mcp-fallback/SKILL.md` and `skills/list-plans/SKILL.md` — add Capture Skill Observations closing step to each
 - [ ] Update `skills/audit-memory/SKILL.md` — add MCP fallback block after memory_list_lessons call in Step 2

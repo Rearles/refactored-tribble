@@ -2,7 +2,7 @@
 title: "Improve MCP server: assist-skill"
 type: refactor
 created: "2026-06-02"
-status: not-started
+status: complete
 related: ["improve-mcp-server-assist-memory_b1c6943d.plan.md"]
 ---
 

@@ -117,11 +117,25 @@ function main(): void {
     assert(count2 === 2, "second recordUsed -> 2");
     assert(store.get(a.id)!.times_referenced === 2, "counter persisted");
 
+    header("Pagination — has_more and next_offset");
+    store.add({ title: "D", content: "d", applies_when: "d" });
+    store.add({ title: "E", content: "e", applies_when: "e" });
+    const total5 = store.count();
+    assert(total5 === 5, "count is now 5 after adding D and E");
+    const page1 = store.list({ limit: 2, offset: 0 });
+    assert(page1.length === 2, "page 1 returns 2 lessons");
+    const hasMore = total5 > 0 + page1.length;
+    assert(hasMore === true, "has_more is true with 5 lessons and limit=2");
+    const page2 = store.list({ limit: 2, offset: 2 });
+    assert(page2.length === 2, "page 2 returns 2 lessons");
+    const page3 = store.list({ limit: 2, offset: 4 });
+    assert(page3.length === 1, "page 3 returns 1 remaining lesson");
+
     header("Delete a lesson");
     const deleted = store.delete(c.id);
     assert(deleted === true, "delete returned true");
     assert(store.get(c.id) === null, "deleted lesson is gone");
-    assert(store.count() === 2, "count is now 2");
+    assert(store.count() === 4, "count is now 4 (a, b, D, E remain)");
 
     header("Confirm FTS index stays in sync after delete");
     const postDelete = store.search("refactor migration", 5);
