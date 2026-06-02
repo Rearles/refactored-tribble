@@ -2,7 +2,7 @@
 title: "Implement all pending improvement plans"
 type: feature
 created: "2026-06-02"
-status: in-progress
+status: complete
 related: [
   "improve-mcp-server-assist-memory_b1c6943d.plan.md",
   "improve-mcp-server-assist-skill_600823ad.plan.md",
@@ -43,7 +43,7 @@ related: [
 - [x] Update `skills/skill-creator/SKILL.md` — make Step 6 activation check for session-start.sh before offering manual symlink
 - [x] Update `skills/using-assist-memory/SKILL.md` — append ## Guidelines footer
 - [x] Update `skills/using-assist-skill/SKILL.md` — append ## Guidelines footer
-- [~] Commit all changes and mark all 15 child plans complete (set frontmatter status: complete)
+- [x] Commit all changes and mark all 15 child plans complete (set frontmatter status: complete)
 
 ## Notes
 
