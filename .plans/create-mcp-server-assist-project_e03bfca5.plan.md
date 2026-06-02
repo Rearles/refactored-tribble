@@ -2,7 +2,7 @@
 title: "Create MCP server: assist-project"
 type: feature
 created: "2026-06-02"
-status: not-started
+status: in-progress
 related: []
 ---
 
@@ -18,17 +18,17 @@ Pattern to follow: `mcp-servers/assist-memory/` — same structure (package.json
 
 ## Todos
 
-- [ ] Scaffold `mcp-servers/assist-project/package.json` and `tsconfig.json` — copy from assist-memory, rename server name and binary
-- [ ] Write `src/types.ts` — `ProjectFact`, `NewProjectFact`, `ProjectFactUpdate`, `ScoredProjectFact` interfaces
-- [ ] Write `src/schemas.ts` — Zod `.strict()` schemas for all 7 tools
-- [ ] Write `src/store.ts` — `FactStore` class (SQLite + FTS5 + bm25, project-partitioned)
-- [ ] Write `src/index.ts` — 7 `project_` tools with all four annotations set
-- [ ] Write `src/smoke-test.ts` — exercises all store methods including pagination
-- [ ] Write `README.md` — tools, parameters, DB location, project partitioning explanation
-- [ ] `npm install && npm run build` — zero TypeScript errors
-- [ ] `npm run smoke-test` — all assertions pass
-- [ ] Run live protocol test: `echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' | timeout 5 node dist/index.js 2>/dev/null` — confirm tools list is returned
-- [ ] Commit `mcp-servers/assist-project/`
+- [x] Scaffold `mcp-servers/assist-project/package.json` and `tsconfig.json` — copy from assist-memory, rename server name and binary
+- [x] Write `src/types.ts` — `ProjectFact`, `NewProjectFact`, `ProjectFactUpdate`, `ScoredProjectFact` interfaces
+- [x] Write `src/schemas.ts` — Zod `.strict()` schemas for all 7 tools
+- [x] Write `src/store.ts` — `FactStore` class (SQLite + FTS5 + bm25, project-partitioned)
+- [x] Write `src/index.ts` — 7 `project_` tools with all four annotations set
+- [x] Write `src/smoke-test.ts` — exercises all store methods including pagination
+- [x] Write `README.md` — tools, parameters, DB location, project partitioning explanation
+- [x] `npm install && npm run build` — zero TypeScript errors
+- [x] `npm run smoke-test` — all assertions pass
+- [x] Run live protocol test: `echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' | timeout 5 node dist/index.js 2>/dev/null` — confirm tools list is returned
+- [~] Commit `mcp-servers/assist-project/`
 
 ## Notes
 

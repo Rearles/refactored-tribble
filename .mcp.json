@@ -8,6 +8,14 @@
       ],
       "env": {}
     },
+    "assist-project": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/home/user/refactored-tribble/mcp-servers/assist-project/dist/index.js"
+      ],
+      "env": {}
+    },
     "assist-skill": {
       "type": "stdio",
       "command": "node",
