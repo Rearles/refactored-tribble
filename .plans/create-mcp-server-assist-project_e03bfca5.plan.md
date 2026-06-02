@@ -2,7 +2,7 @@
 title: "Create MCP server: assist-project"
 type: feature
 created: "2026-06-02"
-status: in-progress
+status: complete
 related: []
 ---
 
@@ -28,7 +28,7 @@ Pattern to follow: `mcp-servers/assist-memory/` — same structure (package.json
 - [x] `npm install && npm run build` — zero TypeScript errors
 - [x] `npm run smoke-test` — all assertions pass
 - [x] Run live protocol test: `echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' | timeout 5 node dist/index.js 2>/dev/null` — confirm tools list is returned
-- [~] Commit `mcp-servers/assist-project/`
+- [x] Commit `mcp-servers/assist-project/`
 
 ## Notes
 
