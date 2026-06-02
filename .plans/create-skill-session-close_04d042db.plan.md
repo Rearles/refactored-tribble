@@ -2,7 +2,7 @@
 title: "Create skill: session-close"
 type: feature
 created: "2026-06-02"
-status: not-started
+status: complete
 related: []
 ---
 
@@ -14,9 +14,9 @@ There is no session-level wrap-up skill. After a multi-step session the consult-
 
 ## Todos
 
-- [ ] Create `skills/session-close/` with `SKILL.md` and `SETUP.md` using the standard skill templates
-- [ ] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
-- [ ] Commit `skills/session-close/`
+- [x] Create `skills/session-close/` with `SKILL.md` and `SETUP.md` using the standard skill templates
+- [x] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
+- [x] Commit `skills/session-close/`
 
 ## Notes
 

@@ -2,7 +2,7 @@
 title: "Create skill: triage-observations"
 type: feature
 created: "2026-06-02"
-status: not-started
+status: complete
 related: ["create-skill-apply-observation_fc5d8235.plan.md"]
 ---
 
@@ -14,9 +14,9 @@ The assist-skill backlog has no audit equivalent of `audit-memory`. As observati
 
 ## Todos
 
-- [ ] Create `skills/triage-observations/` with `SKILL.md` and `SETUP.md` using the standard skill templates
-- [ ] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
-- [ ] Commit `skills/triage-observations/`
+- [x] Create `skills/triage-observations/` with `SKILL.md` and `SETUP.md` using the standard skill templates
+- [x] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
+- [x] Commit `skills/triage-observations/`
 
 ## Notes
 

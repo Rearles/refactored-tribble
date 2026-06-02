@@ -2,7 +2,7 @@
 title: "Create skill: apply-observation"
 type: feature
 created: "2026-06-02"
-status: not-started
+status: complete
 related: ["create-skill-triage-observations_b4801178.plan.md"]
 ---
 
@@ -14,9 +14,9 @@ Closing a skill improvement currently takes three steps: skill-auditor finds an 
 
 ## Todos
 
-- [ ] Create `skills/apply-observation/` with `SKILL.md` and `SETUP.md` using the standard skill templates
-- [ ] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
-- [ ] Commit `skills/apply-observation/`
+- [x] Create `skills/apply-observation/` with `SKILL.md` and `SETUP.md` using the standard skill templates
+- [x] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
+- [x] Commit `skills/apply-observation/`
 
 ## Notes
 

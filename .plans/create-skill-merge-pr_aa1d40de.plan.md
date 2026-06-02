@@ -2,7 +2,7 @@
 title: "Create skill: merge-pr"
 type: feature
 created: "2026-06-02"
-status: not-started
+status: complete
 related: []
 ---
 
@@ -14,9 +14,9 @@ The `create-pr` skill handles opening a PR but there is no skill for closing one
 
 ## Todos
 
-- [ ] Create `skills/merge-pr/` with `SKILL.md` and `SETUP.md` using the standard skill templates
-- [ ] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
-- [ ] Commit `skills/merge-pr/`
+- [x] Create `skills/merge-pr/` with `SKILL.md` and `SETUP.md` using the standard skill templates
+- [x] Verify `SKILL.md` frontmatter: `name:` matches folder, `description:` includes trigger phrases, no `<placeholder>` tokens remain
+- [x] Commit `skills/merge-pr/`
 
 ## Notes
 
