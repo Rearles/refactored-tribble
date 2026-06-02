@@ -46,6 +46,6 @@ In a Claude Code session, run `/skills` (or check the skills list). `game-concep
 
 ## What the skill produces
 
-- A single living **`docs/GAME_CONCEPT.md`** in the **build repo** (not this toolbelt) — a comprehensive Game Concept Document built section by section through a guided, exploratory interview. It grows in place across the session and remains the source of truth for the game's design.
-- A **Build Roadmap** inside that document listing the prioritized implementation chunks (skeleton → core-loop prototype → vertical slice).
-- A **handoff to `create-plan`** — the skill invokes the repo's `create-plan` skill to turn the concept doc's vertical slice into trackable implementation plans, with plans and code landing in the build repo. It does not produce game code itself; `create-plan` / `implement-plan` own the build.
+- A single living **`docs/GameConceptDocument.md`** in the **build repo** (not this toolbelt) — a comprehensive Game Concept Document built across a fixed 15-section framework (Concept · Game Mechanic · Challenge · World · Levels · Bosses · Enemies · Obstacles · Player · Economy · Game Flow · Controls/UI · Audio & Visual Identity · Technical Foundation · Scope & Roadmap) through a guided, exploratory interview. The tech stack is deliberately deferred until §14. It grows in place across sessions and remains the source of truth for the game's design.
+- A **§15.3 Living Decision Log** capturing every significant decision and its reasoning, and an **MVP slice + milestones** (§15) that scope the build.
+- A **handoff to `create-plan`** — the skill invokes the repo's `create-plan` skill to turn the doc's MVP slice into trackable implementation plans, with plans and code landing in the build repo. It does not produce game code itself; `create-plan` / `implement-plan` own the build.
