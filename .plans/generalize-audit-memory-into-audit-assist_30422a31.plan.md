@@ -2,7 +2,7 @@
 title: "Generalize audit-memory to audit any/all assist-* MCP data stores (keep the name)"
 type: refactor
 created: "2026-06-03"
-status: not-started
+status: in-progress
 related: ["improve-skill-audit-memory_454fbb70.plan.md"]
 ---
 
@@ -14,7 +14,7 @@ Generalize the single-store `audit-memory` skill (keeping its name and folder) i
 
 ## Todos
 
-- [ ] Update `audit-memory/SKILL.md` frontmatter description — broaden to all 3 stores (keep name)
+- [x] Update `audit-memory/SKILL.md` frontmatter description — broaden to all 3 stores (keep name)
 - [ ] Bump `audit-memory/SKILL.md` Metadata version to 2.0, Updated 2026-06-03
 - [ ] Add Store-Descriptor Registry table to `audit-memory/SKILL.md`
 - [ ] Rewrite Step 1 (Load) — store-selection prompt + per-store list + 3-server fallback

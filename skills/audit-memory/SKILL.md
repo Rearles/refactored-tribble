@@ -1,6 +1,6 @@
 ---
 name: audit-memory
-description: Review the assist-memory store for zero-use, stale, or duplicate lessons and prune or update them. Use periodically (every few weeks, or after a major project phase) to keep the store sharp and signal-rich. Surfaces zero-referenced lessons first as primary deletion candidates.
+description: Review the assist-* MCP data stores — assist-memory lessons, assist-project facts, and assist-skill observations — for zero-use, stale, or duplicate entries and prune or update them. Audit all stores or a specific subset. Use periodically (every few weeks, or after a major project phase) to keep the stores sharp and signal-rich. Surfaces zero-referenced entries first where a usage counter exists. Use when the user says "audit memory", "audit the stores", "prune lessons/facts/observations", "clean up assist stores", or wants a quality sweep of the assist-* data stores.
 ---
 
 # Audit Memory
