@@ -115,3 +115,4 @@ Separately from any lesson about the work, ask whether **this skill itself** sur
 - If scope is `all`, work in alphabetical skill order so the session is resumable at a predictable point if interrupted
 - Prefer `planned` over leaving high-quality observations `open` indefinitely — the backlog's job is to surface the best ideas for action
 - If an observation's detail is too vague to act on, prefer `update` to sharpen it rather than `dismiss`
+- **Division of labor with `audit-memory`:** this skill disposes of *open* observations (planned / dismiss / update / delete). `audit-memory` handles pruning *hygiene* across all assist-* stores — zero-use, stale, near-duplicate, and cleanup of already-resolved (`done`/`dismissed`) observations. Use `audit-memory` for that sweep; don't prune resolved entries here.
