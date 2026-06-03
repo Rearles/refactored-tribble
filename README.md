@@ -16,7 +16,7 @@ claude-tools/
 │   ├── apply-observation/    # Apply a single backlog observation directly to its target skill
 │   ├── archive-plan/         # Mark a plan as abandoned
 │   ├── assist-mcp-fallback/  # Call the assist-* MCP tools via a CLI wrapper when they aren't session-native
-│   ├── audit-memory/         # Prune stale/duplicate lessons from assist-memory
+│   ├── audit-memory/         # Prune zero-use/stale/duplicate entries across all assist-* stores
 │   ├── continue-plan/        # Resume a paused or not-started plan
 │   ├── create-plan/          # Create a structured implementation plan
 │   ├── create-pr/            # Commit, push, PR, readiness check, merge (squash/merge/rebase), branch cleanup
@@ -72,7 +72,7 @@ A full plan-driven development loop:
 ### Skills — Memory
 
 - **using-assist-memory** — consult-then-capture loop: queries assist-memory before non-trivial tasks and records durable lessons afterward (gated by a quality bar + dedup step).
-- **audit-memory** — reviews the store for zero-use, stale, or duplicate lessons and prunes or updates them; designed to run periodically to keep the store signal-rich.
+- **audit-memory** — registry-driven audit of all three assist-* data stores (assist-memory lessons, assist-project facts, assist-skill observations): reviews any or all of them for zero-use, stale, or duplicate entries and prunes or updates them; designed to run periodically to keep the stores signal-rich. Divides labor with `triage-observations` (which owns disposition of open observations).
 - **seed-memory** — bootstraps an empty or sparse store with a curated set of starter lessons across four categories.
 
 ### Skills — Skill improvement

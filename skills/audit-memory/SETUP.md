@@ -23,8 +23,14 @@ In a Claude Code session, run `/skills` — `audit-memory` should appear with it
 
 ## Prerequisites
 
-`audit-memory` requires the `assist-memory` MCP server running and connected. See `../../mcp-servers/assist-memory/README.md` for setup. The skill calls `memory_list_lessons`, `memory_update_lesson`, `memory_delete_lesson`, and `memory_search_lessons` — these tools must be available.
+`audit-memory` audits all three assist-* data stores, so it needs whichever of these MCP servers you intend to audit running and connected (see each server's `README.md` under `../../mcp-servers/`):
+
+- **assist-memory** — `memory_list_lessons`, `memory_search_lessons`, `memory_update_lesson`, `memory_delete_lesson`
+- **assist-project** — `project_list_facts`, `project_search_facts`, `project_update_fact`, `project_delete_fact`
+- **assist-skill** — `skill_list_observations`, `skill_search_observations`, `skill_update_observation`, `skill_delete_observation`
+
+You can audit a subset; only the selected store's server needs to be connected. If a server isn't directly available in the session, the skill falls back to `node scripts/mcp-call.mjs <server> <tool> '{}'`.
 
 ## When to run
 
-Run `audit-memory` periodically — every few weeks, or after completing a major project phase. An overgrown or low-quality store degrades retrieval; regular pruning keeps it useful.
+Run `audit-memory` periodically — every few weeks, or after completing a major project phase. Overgrown or low-quality stores degrade retrieval; regular pruning keeps them useful. For disposition of *open* assist-skill observations, use `triage-observations` instead — this skill handles pruning hygiene (zero-use, stale, duplicate, resolved cleanup).
