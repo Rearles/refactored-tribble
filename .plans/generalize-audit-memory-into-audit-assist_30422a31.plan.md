@@ -2,7 +2,7 @@
 title: "Generalize audit-memory to audit any/all assist-* MCP data stores (keep the name)"
 type: refactor
 created: "2026-06-03"
-status: in-progress
+status: complete
 related: ["improve-skill-audit-memory_454fbb70.plan.md"]
 ---
 
@@ -25,7 +25,7 @@ Generalize the single-store `audit-memory` skill (keeping its name and folder) i
 - [x] Update Report/Guidelines; reference `using-assist-skill` capture (no copy-paste)
 - [x] Update `audit-memory/SETUP.md` — all-3-server prerequisites + when-to-run
 - [x] Add reciprocal cross-link in `skills/triage-observations/SKILL.md`
-- [ ] Verify — `/skills` shows broadened description, skill loads
+- [x] Verify — `/skills` shows broadened description, skill loads
 
 ## Notes
 
