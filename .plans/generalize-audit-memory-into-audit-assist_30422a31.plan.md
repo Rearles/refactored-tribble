@@ -23,7 +23,7 @@ Generalize the single-store `audit-memory` skill (keeping its name and folder) i
 - [x] Generalize near-duplicate phase — per-store search tool + dedup key
 - [x] Add store-specific phase — facts scope+key collisions; observations done/dismissed
 - [x] Update Report/Guidelines; reference `using-assist-skill` capture (no copy-paste)
-- [ ] Update `audit-memory/SETUP.md` — all-3-server prerequisites + when-to-run
+- [x] Update `audit-memory/SETUP.md` — all-3-server prerequisites + when-to-run
 - [ ] Add reciprocal cross-link in `skills/triage-observations/SKILL.md`
 - [ ] Verify — `/skills` shows broadened description, skill loads
 
