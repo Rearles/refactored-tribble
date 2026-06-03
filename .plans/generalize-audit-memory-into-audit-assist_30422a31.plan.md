@@ -2,7 +2,7 @@
 title: "Generalize audit-memory to audit any/all assist-* MCP data stores (keep the name)"
 type: refactor
 created: "2026-06-03"
-status: not-started
+status: complete
 related: ["improve-skill-audit-memory_454fbb70.plan.md"]
 ---
 
@@ -14,18 +14,18 @@ Generalize the single-store `audit-memory` skill (keeping its name and folder) i
 
 ## Todos
 
-- [ ] Update `audit-memory/SKILL.md` frontmatter description — broaden to all 3 stores (keep name)
-- [ ] Bump `audit-memory/SKILL.md` Metadata version to 2.0, Updated 2026-06-03
-- [ ] Add Store-Descriptor Registry table to `audit-memory/SKILL.md`
-- [ ] Rewrite Step 1 (Load) — store-selection prompt + per-store list + 3-server fallback
-- [ ] Generalize zero-use phase — gate on `has_usage_counter`, skip facts
-- [ ] Generalize stale phase — >90d `updated_at` across selected stores
-- [ ] Generalize near-duplicate phase — per-store search tool + dedup key
-- [ ] Add store-specific phase — facts scope+key collisions; observations done/dismissed
-- [ ] Update Report/Guidelines; reference `using-assist-skill` capture (no copy-paste)
-- [ ] Update `audit-memory/SETUP.md` — all-3-server prerequisites + when-to-run
-- [ ] Add reciprocal cross-link in `skills/triage-observations/SKILL.md`
-- [ ] Verify — `/skills` shows broadened description, skill loads
+- [x] Update `audit-memory/SKILL.md` frontmatter description — broaden to all 3 stores (keep name)
+- [x] Bump `audit-memory/SKILL.md` Metadata version to 2.0, Updated 2026-06-03
+- [x] Add Store-Descriptor Registry table to `audit-memory/SKILL.md`
+- [x] Rewrite Step 1 (Load) — store-selection prompt + per-store list + 3-server fallback
+- [x] Generalize zero-use phase — gate on `has_usage_counter`, skip facts
+- [x] Generalize stale phase — >90d `updated_at` across selected stores
+- [x] Generalize near-duplicate phase — per-store search tool + dedup key
+- [x] Add store-specific phase — facts scope+key collisions; observations done/dismissed
+- [x] Update Report/Guidelines; reference `using-assist-skill` capture (no copy-paste)
+- [x] Update `audit-memory/SETUP.md` — all-3-server prerequisites + when-to-run
+- [x] Add reciprocal cross-link in `skills/triage-observations/SKILL.md`
+- [x] Verify — `/skills` shows broadened description, skill loads
 
 ## Notes
 
