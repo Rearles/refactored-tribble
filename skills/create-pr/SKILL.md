@@ -11,10 +11,10 @@ Commit any pending work on the current branch, push it to GitHub with upstream s
 
 | Field | Value |
 |---|---|
-| Version | 4.5 |
-| Updated | 2026-06-02 |
+| Version | 4.6 |
+| Updated | 2026-06-05 |
 
-Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch. **v4.2:** added Step 13 — capture skill observations via `using-assist-skill`. **v4.3:** documented a **GitHub MCP execution path** so the skill works in sessions without the `gh` CLI (e.g. Claude Code on the web), and made remote-branch deletion **best-effort** (it can't always complete via MCP / a restricted git proxy). **v4.4:** Steps 10–11 replaced by delegation to the `merge-pr` skill. **v4.5:** reverted delegation — merge steps are self-contained again; incorporated `merge-pr`'s readiness check and blocker-surfacing into Steps 10–11; Step 9 now offers all three merge methods instead of hardcoding squash.
+Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour). **v2.0:** the skill now commits uncommitted/untracked changes as part of the flow (previously it refused and stopped) and always pushes with upstream set to `origin`. **v3.0:** added Step 5 — the skill now updates `README.md` at the repo root to reflect what is changing in the PR and includes that update in the commit before pushing. **v4.0:** the flow no longer ends at PR creation — after opening the PR it posts a summary of the changes (Step 8), asks for explicit merge approval (Step 9), squash-merges on approval (Step 10), and checks out + pulls the default branch the PR merged into (Step 11). **v4.1:** the squash-merge now deletes the merged feature branch on `origin` (`--delete-branch`), and Step 11 prunes the local feature branch after syncing the default branch. **v4.2:** added Step 13 — capture skill observations via `using-assist-skill`. **v4.3:** documented a **GitHub MCP execution path** so the skill works in sessions without the `gh` CLI (e.g. Claude Code on the web), and made remote-branch deletion **best-effort** (it can't always complete via MCP / a restricted git proxy). **v4.4:** Steps 10–11 replaced by delegation to the `merge-pr` skill. **v4.5:** reverted delegation — merge steps are self-contained again; incorporated `merge-pr`'s readiness check and blocker-surfacing into Steps 10–11; Step 9 now offers all three merge methods instead of hardcoding squash. **v4.6:** Step 10 now waits for all `in_progress`/`queued` checks to reach a terminal state before evaluating readiness; `PENDING` checks are no longer surfaced as merge blockers.
 
 ---
 
@@ -278,17 +278,23 @@ Never merge without this explicit approval, even if Step 6 was already approved.
 
 ## Step 10 — Readiness Check
 
-Fetch the current PR state and evaluate four conditions silently:
+Fetch the current PR state and its check runs:
 
 ```bash
 gh pr view <number> --json number,title,state,isDraft,mergeable,statusCheckRollup,reviews,headRefName,baseRefName,url
-# GitHub MCP backend: mcp__github__pull_request_read({ owner, repo, pullNumber: <number> })
+# GitHub MCP backend:
+#   mcp__github__pull_request_read({ owner, repo, pullNumber: <number>, method: "get" })
+#   mcp__github__pull_request_read({ owner, repo, pullNumber: <number>, method: "get_check_runs" })
 ```
+
+**Wait for all checks to reach a terminal state before evaluating.** If any check has status `in_progress` or `queued`, poll every 30 seconds until all checks are terminal (`success`, `failure`, `cancelled`, `skipped`, `neutral`). Announce each poll round to the user: `"Waiting for: <check name> (~Xs elapsed)..."`. Time out after 10 minutes and treat still-running checks as a blocker.
+
+Then evaluate four conditions:
 
 | Check | Source field | Pass condition |
 |---|---|---|
 | **Not a draft** | `isDraft` | `false` |
-| **CI passing** | `statusCheckRollup` | all checks `SUCCESS` or `NEUTRAL`; no `FAILURE` or `PENDING` |
+| **CI passing** | `statusCheckRollup` / `get_check_runs` | all checks terminal with `SUCCESS` or `NEUTRAL`; no `FAILURE` or `CANCELLED` |
 | **Mergeable** | `mergeable` | `MERGEABLE` (not `CONFLICTING` or `UNKNOWN`) |
 | **Reviews** | `reviews` | at least one `APPROVED`; no `CHANGES_REQUESTED` pending |
 
