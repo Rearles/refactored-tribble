@@ -1,6 +1,6 @@
 ---
 name: mcp-creator
-description: Scaffold and fully implement a new MCP server under `mcp-servers/<name>/` following this repo's exact conventions — TypeScript strict, ES modules, registerTool API, Zod .strict() schemas, per-tool annotations, SQLite/FTS5 storage, stdio transport. Conducts a structured three-phase interview to design the data model and tool surface before writing any code, presents a spec-review checkpoint for approval, then generates all files, installs deps, builds, smoke-tests, and registers the server for current and future sessions. Use when the user asks to "create an MCP server", "make a new MCP server", "scaffold an MCP", or wants to add a new server to the mcp-servers/ directory.
+description: Scaffold and fully implement a new MCP server under `mcp-servers/<name>/` following this repo's exact conventions — TypeScript strict, ES modules, registerTool API, Zod .strict() schemas, per-tool annotations, libSQL/FTS5 storage (remote Turso with local SQLite fallback), stdio transport. Conducts a structured three-phase interview to design the data model and tool surface before writing any code, presents a spec-review checkpoint for approval, then generates all files, installs deps, builds, smoke-tests, and registers the server for current and future sessions. Use when the user asks to "create an MCP server", "make a new MCP server", "scaffold an MCP", or wants to add a new server to the mcp-servers/ directory.
 ---
 
 # MCP Creator
@@ -11,8 +11,8 @@ Scaffold a world-class MCP server under `mcp-servers/<name>/` — from structure
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 2.0 |
+| Updated | 2026-07-07 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -45,7 +45,7 @@ node scripts/mcp-call.mjs assist-memory memory_relevant_lessons '{"task_descript
 
 ## Step 2 — Phase 1 Interview: Domain & Architecture
 
-Ask these five questions in one message. Explain that the answers to questions 3–5 determine whether Phase 2 asks about SQLite tables or API endpoints, so precision matters.
+Ask these five questions in one message. Explain that the answers to questions 3–5 determine whether Phase 2 asks about database tables or API endpoints, so precision matters.
 
 **Ask:**
 
@@ -54,9 +54,9 @@ Ask these five questions in one message. Explain that the answers to questions 3
 > **2. Purpose:** One or two sentences — what problem does this server solve? What does Claude do with it?
 >
 > **3. Persistence type:** Which best describes the server?
-> - **A — Persistent (SQLite):** manages data Claude stores and retrieves locally (lessons, notes, tasks, bookmarks…)
+> - **A — Persistent (libSQL):** manages data Claude stores and retrieves (lessons, notes, tasks, bookmarks…) — remote Turso database when `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` are set, local SQLite file fallback otherwise
 > - **B — Non-persistent (API wrapper):** wraps an external service with no local database (GitHub, Slack, web search…)
-> - **C — Hybrid:** SQLite cache or index over an external data source
+> - **C — Hybrid:** libSQL cache or index over an external data source
 >
 > **4. Entities (A and C only):** What are the core entities? List each with a one-sentence description. Example: `Lesson` — a reusable coding insight; `Tag` — a label for grouping.
 >
@@ -126,7 +126,7 @@ Wait for answers before moving to Phase 3.
 
 Ask these four questions in one message:
 
-> **1. Extra dependencies:** Beyond the standard set (`@modelcontextprotocol/sdk`, `better-sqlite3` + `@types/better-sqlite3` if persistent, `zod`, `tsx`, `typescript`, `@types/node`), are any additional npm packages needed?
+> **1. Extra dependencies:** Beyond the standard set (`@modelcontextprotocol/sdk`, `@libsql/client` if persistent, `zod`, `tsx`, `typescript`, `@types/node`), are any additional npm packages needed?
 >
 > **2. Companion skill:** Should a `using-<name>` skill be scaffolded? This encodes the consult-then-capture loop for the new server — mirroring how `using-assist-memory` works for lessons. Recommended if Claude will use this server frequently across many tasks.
 >
@@ -148,7 +148,8 @@ Before writing a single file, synthesize all interview answers into a complete s
 **Server folder:** mcp-servers/<name>/
 **Type:** Persistent | Non-persistent | Hybrid
 **McpServer name:** <name>-mcp-server
-**DB path (if persistent):** ~/.claude-tools/<name>/<entity-plural>.db
+**Storage (if persistent):** libSQL — remote Turso via TURSO_* env vars, local fallback ~/.claude-tools/<name>/<entity-plural>.db
+**Table names:** <entity-plural>, <entity-plural>_fts — must not collide with tables owned by other servers (all servers share one Turso database)
 
 ### Entities
 <For each entity:>
@@ -243,12 +244,11 @@ Create `mcp-servers/<name>/src/` and write every file. Generate in dependency or
   },
   "engines": { "node": ">=20" },
   "dependencies": {
+    "@libsql/client": "^0.17.4",
     "@modelcontextprotocol/sdk": "^1.6.1",
-    "better-sqlite3": "^11.5.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
@@ -256,7 +256,7 @@ Create `mcp-servers/<name>/src/` and write every file. Generate in dependency or
 }
 ```
 
-Omit `better-sqlite3` and `@types/better-sqlite3` for non-persistent servers. Add extra deps after the standard ones. Remove `smoke-test` from scripts for non-persistent servers.
+Omit `@libsql/client` for non-persistent servers. Add extra deps after the standard ones. Remove `smoke-test` from scripts for non-persistent servers.
 
 ### src/types.ts
 
@@ -351,16 +351,17 @@ export const SetStatusSchema = z.object({
 
 ### src/store.ts (persistent only)
 
-Include all of these patterns — they are non-negotiable for correctness and consistency:
+Include all of these patterns — they are non-negotiable for correctness and consistency. The store is **async throughout** (`@libsql/client` returns promises); a `ready` promise gates every method on schema creation, and the backend is resolved at construction time: remote Turso when `TURSO_DATABASE_URL` is set and no explicit `dbPath` was passed, local file otherwise.
 
 ```typescript
-import Database from "better-sqlite3";
+import { createClient, type Client, type Row } from "@libsql/client";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { X, NewX, XUpdate, ScoredX } from "./types.js";
 
+/** Default local DB location — only used when TURSO_DATABASE_URL is unset. */
 export function defaultDbPath(): string {
   return join(homedir(), ".claude-tools", "<name>", "<entity-plural>.db");
 }
@@ -380,22 +381,36 @@ function normalizeTags(tags: string[]): string[] {
   return out;
 }
 
-// Private row interfaces — raw SQL results before tags are JSON-parsed
-interface XRow {
-  id: string;
-  // all DB column types (tags as string, not string[])
-  tags: string; // JSON-encoded string[]
-  created_at: string;
-  updated_at: string;
-  times_referenced: number;
+// Column narrowing helpers — libSQL rows are loosely typed (Row), so fail
+// loudly on schema drift instead of silently passing bad shapes around.
+function getString(row: Row, col: string): string {
+  const v = row[col];
+  if (typeof v !== "string") {
+    throw new Error(`Expected string in column '${col}', got ${typeof v}`);
+  }
+  return v;
 }
-interface ScoredXRow extends XRow { score: number; }
+function getNumber(row: Row, col: string): number {
+  const v = row[col];
+  if (typeof v === "bigint") return Number(v); // integers may arrive as bigint
+  if (typeof v !== "number") {
+    throw new Error(`Expected number in column '${col}', got ${typeof v}`);
+  }
+  return v;
+}
 
-function rowToX(row: XRow): X {
-  return { ...row, tags: JSON.parse(row.tags) as string[] };
+function rowToX(row: Row): X {
+  return {
+    id: getString(row, "id"),
+    // ... one getString/getNumber per column ...
+    tags: JSON.parse(getString(row, "tags")) as string[],
+    created_at: getString(row, "created_at"),
+    updated_at: getString(row, "updated_at"),
+    times_referenced: getNumber(row, "times_referenced"),
+  };
 }
-function scoredRowToX(row: ScoredXRow): ScoredX {
-  return { ...rowToX(row), score: row.score };
+function rowToScoredX(row: Row): ScoredX {
+  return { ...rowToX(row), score: getNumber(row, "score") };
 }
 
 // If FTS5 is in scope — REQUIRED to prevent runtime errors from user input:
@@ -409,18 +424,39 @@ function buildFtsQuery(input: string): string {
 }
 
 export class XStore {
-  private readonly db: Database.Database;
+  private readonly db: Client;
+  /** Resolves once the schema is in place; every method awaits it. */
+  private readonly ready: Promise<void>;
 
-  constructor(dbPath: string = defaultDbPath()) {
-    mkdirSync(dirname(dbPath), { recursive: true });
-    this.db = new Database(dbPath);
-    this.db.pragma("journal_mode = WAL");
-    this.db.pragma("foreign_keys = ON");
-    this.initSchema();
+  /**
+   * With no arguments, connects to Turso when TURSO_DATABASE_URL is set and
+   * falls back to the default local file otherwise. Passing an explicit
+   * `dbPath` always uses that local file (used by the smoke test).
+   */
+  constructor(dbPath?: string) {
+    const remoteUrl = process.env.TURSO_DATABASE_URL;
+    if (dbPath === undefined && remoteUrl) {
+      this.db = createClient({
+        url: remoteUrl,
+        authToken: process.env.TURSO_AUTH_TOKEN,
+      });
+      this.ready = this.initSchema();
+    } else {
+      const path = dbPath ?? defaultDbPath();
+      mkdirSync(dirname(path), { recursive: true });
+      this.db = createClient({ url: "file:" + path });
+      this.ready = this.initLocalPragmas().then(() => this.initSchema());
+    }
   }
 
-  private initSchema(): void {
-    this.db.exec(`
+  /** WAL only applies to local files; Turso manages journaling itself. */
+  private async initLocalPragmas(): Promise<void> {
+    await this.db.execute("PRAGMA journal_mode = WAL");
+    await this.db.execute("PRAGMA foreign_keys = ON");
+  }
+
+  private async initSchema(): Promise<void> {
+    await this.db.executeMultiple(`
       CREATE TABLE IF NOT EXISTS xs (
         id               TEXT PRIMARY KEY,
         -- entity fields
@@ -453,24 +489,30 @@ export class XStore {
     `);
   }
 
-  add(input: NewX): X { /* ... */ }
-  get(id: string): X | null { /* ... */ }
-  list(opts: { tag?: string; limit: number; offset: number }): X[] { /* ... */ }
-  count(opts?: { tag?: string }): number { /* ... */ }
-  search(query: string, limit: number): ScoredX[] {
+  // Every public method starts with `await this.ready;` then uses
+  // this.db.execute({ sql, args }). Writes return result.rowsAffected;
+  // reads map result.rows through rowToX / rowToScoredX.
+  async add(input: NewX): Promise<X> { /* ... */ }
+  async get(id: string): Promise<X | null> { /* ... */ }
+  async list(opts: { tag?: string; limit: number; offset: number }): Promise<X[]> { /* ... */ }
+  async count(opts?: { tag?: string }): Promise<number> { /* ... */ }
+  async search(query: string, limit: number): Promise<ScoredX[]> {
+    await this.ready;
     const ftsQuery = buildFtsQuery(query); // never skip this
     // ... bm25 ORDER BY score query
   }
-  relevant(context: string, limit: number): ScoredX[] {
+  async relevant(context: string, limit: number): Promise<ScoredX[]> {
     return this.search(context, limit); // same machinery, separate method for API stability
   }
-  update(id: string, patch: XUpdate): X | null { /* ... */ }
-  setStatus(id: string, status: string, note?: string): X | null { /* lifecycle only */ }
-  delete(id: string): boolean { /* ... */ }
-  recordUsed(id: string): number | null { /* RETURNING times_referenced */ }
+  async update(id: string, patch: XUpdate): Promise<X | null> { /* ... */ }
+  async setStatus(id: string, status: string, note?: string): Promise<X | null> { /* lifecycle only */ }
+  async delete(id: string): Promise<boolean> { /* result.rowsAffected > 0 */ }
+  async recordUsed(id: string): Promise<number | null> { /* RETURNING times_referenced */ }
   close(): void { this.db.close(); }
 }
 ```
+
+**Table naming:** all servers in this repo share one Turso database in remote mode, so the table names (`xs`, `xs_fts`) must be unique across `mcp-servers/` — check the other servers' `initSchema()` before settling on names (`lessons`, `facts`, and `observations` are taken).
 
 **Multi-entity servers:** Add one Store class per entity, or one Store class that manages all tables. Foreign key relationships go in `initSchema()` as `REFERENCES other_table(id) ON DELETE CASCADE`.
 
@@ -535,7 +577,7 @@ Example trigger: "<A concrete sentence describing when Claude would call this.">
     },
   },
   async (input) => {
-    const record = store.add(input);
+    const record = await store.add(input); // store methods are async — always await
     return jsonResult(record);
   }
 );
@@ -588,15 +630,18 @@ function assert(cond: unknown, msg: string): void {
   console.log(`✓ ${msg}`);
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const tmpDir = mkdtempSync(join(tmpdir(), "<name>-smoke-"));
   const dbPath = join(tmpDir, "<entity>.db");
   console.log(`Using temp DB at: ${dbPath}`);
+  // Passing an explicit dbPath forces local-file mode — the smoke test must
+  // never talk to Turso, even when TURSO_* env vars are set in the session.
   const store = new XStore(dbPath);
 
   try {
     // Exercise every operation from the user's smoke-test coverage list.
-    // Each section should header(), add meaningful console.log output, and assert postconditions.
+    // Each section should header(), add meaningful console.log output, and
+    // assert postconditions. Await every store call.
     // ...
     console.log("\n🎉 All smoke tests passed.");
   } finally {
@@ -605,7 +650,10 @@ function main(): void {
   }
 }
 
-main();
+main().catch((error: unknown) => {
+  console.error("Smoke test failed:", error);
+  process.exit(1);
+});
 ```
 
 ### README.md
@@ -613,7 +661,7 @@ main();
 Must include:
 1. One-paragraph description of what the server does and when Claude uses it
 2. **Tools** — a table `| Tool | Purpose |` for every registered tool
-3. **Data** — where the DB file lives (`~/.claude-tools/<name>/`)
+3. **Data** — remote mode (shared Turso database via `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`, never commit the token) and the local fallback file (`~/.claude-tools/<name>/`)
 4. **Development** — `npm install && npm run build && npm run smoke-test`
 5. **Setup** — link to SETUP.md for registration instructions
 
@@ -632,6 +680,7 @@ Must cover all four sections:
 - Is the server in `.mcp.json`? If not, run `bash .claude/scripts/session-start.sh` to regenerate.
 - Does the server crash on startup? Run `echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' | node dist/index.js 2>&1` and read the output.
 - Is there a `console.log` anywhere in `src/`? It corrupts the JSON-RPC stream — replace with `console.error`.
+- Tools work but nothing persists across sessions? In remote (Turso) mode, verify `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set in the environment the server was launched from; a 403 "Host not in allowlist" error means the network egress policy needs `*.turso.io` added. Without the variables the server writes to the local file, which dies with the container in ephemeral remote sessions.
 - For Claude Desktop: after editing the config JSON, restart the app completely (not just reload).
 
 ---
@@ -665,7 +714,7 @@ npm run build
 npm run smoke-test
 ```
 
-The smoke-test runs against a temp DB in the OS temp dir and cleans up after itself. If it fails, diagnose the Store layer directly (schema, CRUD methods, FTS triggers) and fix it. Apply the same repair discipline as Step 8 — one autonomous attempt, then explain fully if still failing.
+The smoke-test runs against a temp DB in the OS temp dir (explicit path = local-file mode, so it never touches Turso) and cleans up after itself. If it fails, diagnose the Store layer directly (schema, CRUD methods, FTS triggers) and fix it. Apply the same repair discipline as Step 8 — one autonomous attempt, then explain fully if still failing.
 
 Skip this step entirely for non-persistent servers.
 
@@ -761,7 +810,10 @@ Separately from any lesson about the work, ask whether **mcp-creator itself** su
 - **The session-start.sh hook is the canonical registration mechanism.** Never edit `.mcp.json` by hand — always regenerate via the script. The hook loops over every directory in `mcp-servers/` automatically.
 - **FTS queries must go through `buildFtsQuery()`.** Raw user input in a `MATCH` expression causes runtime errors on inputs containing `"`, `'`, `AND`, `OR`, `NOT`. This is non-negotiable.
 - **Tags are normalized at write time** — `normalizeTags()` in every `add()` and `update()` that touches tags. Never normalize at read time.
-- **`store.close()` in the `main().catch()` handler** — ensures WAL is flushed and no data is lost on fatal error.
+- **Store methods are async — await every call.** `@libsql/client` returns promises; a missing `await` compiles in some positions and silently returns a Promise object to the tool result. Every public store method starts with `await this.ready;` so the schema exists before any query runs.
+- **Table names must be unique across `mcp-servers/`.** In remote mode every server shares one Turso database; a name collision means two servers silently reading each other's rows. `lessons`, `facts`, and `observations` (plus their `_fts` twins) are taken.
+- **Smoke tests pass an explicit `dbPath`.** That forces local-file mode, so tests never touch the shared Turso database even when `TURSO_*` is set in the session.
+- **`store.close()` in the `main().catch()` handler** — releases the client cleanly (and flushes WAL in local-file mode) so no data is lost on fatal error.
 - **The UpdateShape + UpdateSchema split is required** for any update operation with a cross-field "at least one field" constraint. See Step 7 schemas section for the exact pattern and the reason (ZodEffects has no `.shape`).
 - **Autonomous repair: one attempt, then explain.** Fix TypeScript and test failures once; if the second attempt fails, give the user the full picture: original error, attempted fix, what went wrong, paths forward.
 - **The live protocol smoke-test is required.** A server that builds but doesn't respond to JSON-RPC is not done. Do not mark the server complete until Step 10 passes.
