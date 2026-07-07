@@ -1,5 +1,16 @@
 /**
- * ObservationStore — SQLite-backed persistence for skill observations.
+ * ObservationStore — libSQL-backed persistence for skill observations.
+ *
+ * Storage backend is resolved at construction time (same pattern as
+ * assist-memory's LessonStore):
+ *   - If TURSO_DATABASE_URL is set (with TURSO_AUTH_TOKEN), observations live
+ *     in a remote Turso database — shared across every session on every
+ *     machine.
+ *   - Otherwise, observations live in a local SQLite file (same layout as
+ *     before), so the server still works offline with zero configuration.
+ * The three assist-* servers share one Turso database; each owns its own
+ * tables (`observations` + `observations_fts` here), so they coexist without
+ * collision.
  *
  * Schema:
  *   - `observations` table holds the canonical data.
@@ -13,7 +24,7 @@
  * observations behave like an actionable backlog.
  */
 
-import Database from "better-sqlite3";
+import { createClient, type Client, type Row } from "@libsql/client";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -27,7 +38,7 @@ import type {
   ScoredObservation,
 } from "./types.js";
 
-/** Default DB location: ~/.claude-tools/assist-skill/observations.db */
+/** Default local DB location: ~/.claude-tools/assist-skill/observations.db */
 export function defaultDbPath(): string {
   return join(homedir(), ".claude-tools", "assist-skill", "observations.db");
 }
@@ -51,46 +62,43 @@ function normalizeTags(tags: string[]): string[] {
   return out;
 }
 
-/**
- * Shape returned by raw SQL queries before tags are JSON-parsed.
- * Kept private to this module.
- */
-interface ObservationRow {
-  id: string;
-  skill_name: string;
-  kind: ObservationKind;
-  summary: string;
-  detail: string;
-  trigger: string;
-  status: ObservationStatus;
-  tags: string; // JSON-encoded string[]
-  created_at: string;
-  updated_at: string;
-  times_referenced: number;
+/** Narrow a libSQL row value to string, failing loudly on schema drift. */
+function getString(row: Row, col: string): string {
+  const v = row[col];
+  if (typeof v !== "string") {
+    throw new Error(`Expected string in column '${col}', got ${typeof v}`);
+  }
+  return v;
 }
 
-interface ScoredObservationRow extends ObservationRow {
-  score: number;
+/** Narrow a libSQL row value to number (integers may arrive as bigint). */
+function getNumber(row: Row, col: string): number {
+  const v = row[col];
+  if (typeof v === "bigint") return Number(v);
+  if (typeof v !== "number") {
+    throw new Error(`Expected number in column '${col}', got ${typeof v}`);
+  }
+  return v;
 }
 
-function rowToObservation(row: ObservationRow): Observation {
+function rowToObservation(row: Row): Observation {
   return {
-    id: row.id,
-    skill_name: row.skill_name,
-    kind: row.kind,
-    summary: row.summary,
-    detail: row.detail,
-    trigger: row.trigger,
-    status: row.status,
-    tags: JSON.parse(row.tags) as string[],
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    times_referenced: row.times_referenced,
+    id: getString(row, "id"),
+    skill_name: getString(row, "skill_name"),
+    kind: getString(row, "kind") as ObservationKind,
+    summary: getString(row, "summary"),
+    detail: getString(row, "detail"),
+    trigger: getString(row, "trigger"),
+    status: getString(row, "status") as ObservationStatus,
+    tags: JSON.parse(getString(row, "tags")) as string[],
+    created_at: getString(row, "created_at"),
+    updated_at: getString(row, "updated_at"),
+    times_referenced: getNumber(row, "times_referenced"),
   };
 }
 
-function scoredRowToObservation(row: ScoredObservationRow): ScoredObservation {
-  return { ...rowToObservation(row), score: row.score };
+function rowToScoredObservation(row: Row): ScoredObservation {
+  return { ...rowToObservation(row), score: getNumber(row, "score") };
 }
 
 /**
@@ -109,20 +117,41 @@ function buildFtsQuery(input: string): string {
 }
 
 export class ObservationStore {
-  private readonly db: Database.Database;
+  private readonly db: Client;
+  /** Resolves once the schema is in place; every method awaits it. */
+  private readonly ready: Promise<void>;
 
-  constructor(dbPath: string = defaultDbPath()) {
-    // Make sure the parent directory exists before SQLite tries to open the file.
-    mkdirSync(dirname(dbPath), { recursive: true });
-    this.db = new Database(dbPath);
-    this.db.pragma("journal_mode = WAL");
-    this.db.pragma("foreign_keys = ON");
-    this.initSchema();
+  /**
+   * With no arguments, connects to Turso when TURSO_DATABASE_URL is set and
+   * falls back to the default local file otherwise. Passing an explicit
+   * `dbPath` always uses that local file (used by the smoke test).
+   */
+  constructor(dbPath?: string) {
+    const remoteUrl = process.env.TURSO_DATABASE_URL;
+    if (dbPath === undefined && remoteUrl) {
+      this.db = createClient({
+        url: remoteUrl,
+        authToken: process.env.TURSO_AUTH_TOKEN,
+      });
+      this.ready = this.initSchema();
+    } else {
+      const path = dbPath ?? defaultDbPath();
+      // Make sure the parent directory exists before libSQL opens the file.
+      mkdirSync(dirname(path), { recursive: true });
+      this.db = createClient({ url: "file:" + path });
+      this.ready = this.initLocalPragmas().then(() => this.initSchema());
+    }
+  }
+
+  /** WAL only applies to local files; Turso manages journaling itself. */
+  private async initLocalPragmas(): Promise<void> {
+    await this.db.execute("PRAGMA journal_mode = WAL");
+    await this.db.execute("PRAGMA foreign_keys = ON");
   }
 
   /** Idempotent: safe to call on every startup. */
-  private initSchema(): void {
-    this.db.exec(`
+  private async initSchema(): Promise<void> {
+    await this.db.executeMultiple(`
       CREATE TABLE IF NOT EXISTS observations (
         id               TEXT PRIMARY KEY,
         skill_name       TEXT NOT NULL,
@@ -170,17 +199,16 @@ export class ObservationStore {
   }
 
   /** Capture a new observation and return it (with generated id + timestamps). */
-  add(input: NewObservation): Observation {
+  async add(input: NewObservation): Promise<Observation> {
+    await this.ready;
     const id = generateId();
     const now = new Date().toISOString();
     const tags = normalizeTags(input.tags ?? []);
 
-    this.db
-      .prepare(
-        `INSERT INTO observations (id, skill_name, kind, summary, detail, trigger, status, tags, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`
-      )
-      .run(
+    await this.db.execute({
+      sql: `INSERT INTO observations (id, skill_name, kind, summary, detail, trigger, status, tags, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`,
+      args: [
         id,
         input.skill_name,
         input.kind,
@@ -189,8 +217,9 @@ export class ObservationStore {
         input.trigger,
         JSON.stringify(tags),
         now,
-        now
-      );
+        now,
+      ],
+    });
 
     return {
       id,
@@ -208,12 +237,13 @@ export class ObservationStore {
   }
 
   /** Get a single observation by id, or null if not found. */
-  get(id: string): Observation | null {
-    const row = this.db
-      .prepare<[string], ObservationRow>(
-        `SELECT * FROM observations WHERE id = ?`
-      )
-      .get(id);
+  async get(id: string): Promise<Observation | null> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `SELECT * FROM observations WHERE id = ?`,
+      args: [id],
+    });
+    const row = result.rows[0];
     return row ? rowToObservation(row) : null;
   }
 
@@ -221,40 +251,43 @@ export class ObservationStore {
    * List observations, optionally filtered by skill_name / kind / status / tag.
    * Newest first. Filters compose (AND).
    */
-  list(opts: {
+  async list(opts: {
     skill_name?: string;
     kind?: ObservationKind;
     status?: ObservationStatus;
     tag?: string;
     limit: number;
     offset: number;
-  }): Observation[] {
+  }): Promise<Observation[]> {
+    await this.ready;
     const { where, params } = this.buildFilter(opts);
-    const rows = this.db
-      .prepare<unknown[], ObservationRow>(
-        `SELECT * FROM observations
-         ${where}
-         ORDER BY created_at DESC
-         LIMIT ? OFFSET ?`
-      )
-      .all(...params, opts.limit, opts.offset);
-    return rows.map(rowToObservation);
+    const result = await this.db.execute({
+      sql: `SELECT * FROM observations
+            ${where}
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?`,
+      args: [...params, opts.limit, opts.offset],
+    });
+    return result.rows.map(rowToObservation);
   }
 
   /** Total count matching the same filters. Useful for pagination UX. */
-  count(opts: {
-    skill_name?: string;
-    kind?: ObservationKind;
-    status?: ObservationStatus;
-    tag?: string;
-  } = {}): number {
+  async count(
+    opts: {
+      skill_name?: string;
+      kind?: ObservationKind;
+      status?: ObservationStatus;
+      tag?: string;
+    } = {}
+  ): Promise<number> {
+    await this.ready;
     const { where, params } = this.buildFilter(opts);
-    const row = this.db
-      .prepare<unknown[], { c: number }>(
-        `SELECT COUNT(*) AS c FROM observations ${where}`
-      )
-      .get(...params);
-    return row?.c ?? 0;
+    const result = await this.db.execute({
+      sql: `SELECT COUNT(*) AS c FROM observations ${where}`,
+      args: params,
+    });
+    const row = result.rows[0];
+    return row ? getNumber(row, "c") : 0;
   }
 
   /**
@@ -267,9 +300,9 @@ export class ObservationStore {
     kind?: ObservationKind;
     status?: ObservationStatus;
     tag?: string;
-  }): { where: string; params: unknown[] } {
+  }): { where: string; params: string[] } {
     const clauses: string[] = [];
-    const params: unknown[] = [];
+    const params: string[] = [];
     if (opts.skill_name) {
       clauses.push("skill_name = ?");
       params.push(opts.skill_name);
@@ -291,19 +324,19 @@ export class ObservationStore {
   }
 
   /** Full-text search with bm25 ranking. Returns observations ordered by relevance. */
-  search(query: string, limit: number): ScoredObservation[] {
+  async search(query: string, limit: number): Promise<ScoredObservation[]> {
+    await this.ready;
     const ftsQuery = buildFtsQuery(query);
-    const rows = this.db
-      .prepare<[string, number], ScoredObservationRow>(
-        `SELECT observations.*, bm25(observations_fts) AS score
-         FROM observations_fts
-         JOIN observations ON observations.rowid = observations_fts.rowid
-         WHERE observations_fts MATCH ?
-         ORDER BY score
-         LIMIT ?`
-      )
-      .all(ftsQuery, limit);
-    return rows.map(scoredRowToObservation);
+    const result = await this.db.execute({
+      sql: `SELECT observations.*, bm25(observations_fts) AS score
+            FROM observations_fts
+            JOIN observations ON observations.rowid = observations_fts.rowid
+            WHERE observations_fts MATCH ?
+            ORDER BY score
+            LIMIT ?`,
+      args: [ftsQuery, limit],
+    });
+    return result.rows.map(rowToScoredObservation);
   }
 
   /**
@@ -312,34 +345,37 @@ export class ObservationStore {
    * (open + planned) so the result is an actionable shortlist, not history.
    * Open items sort ahead of planned ones, then newest first.
    */
-  relevant(
+  async relevant(
     skillName: string,
     opts: { includeResolved: boolean; limit: number }
-  ): Observation[] {
+  ): Promise<Observation[]> {
+    await this.ready;
     const statusFilter = opts.includeResolved
       ? ""
       : "AND status IN ('open', 'planned')";
-    const rows = this.db
-      .prepare<[string, number], ObservationRow>(
-        `SELECT * FROM observations
-         WHERE skill_name = ? ${statusFilter}
-         ORDER BY
-           CASE status
-             WHEN 'open' THEN 0
-             WHEN 'planned' THEN 1
-             WHEN 'done' THEN 2
-             ELSE 3
-           END,
-           created_at DESC
-         LIMIT ?`
-      )
-      .all(skillName, opts.limit);
-    return rows.map(rowToObservation);
+    const result = await this.db.execute({
+      sql: `SELECT * FROM observations
+            WHERE skill_name = ? ${statusFilter}
+            ORDER BY
+              CASE status
+                WHEN 'open' THEN 0
+                WHEN 'planned' THEN 1
+                WHEN 'done' THEN 2
+                ELSE 3
+              END,
+              created_at DESC
+            LIMIT ?`,
+      args: [skillName, opts.limit],
+    });
+    return result.rows.map(rowToObservation);
   }
 
   /** Update an existing observation. Returns the updated observation, or null if not found. */
-  update(id: string, patch: ObservationUpdate): Observation | null {
-    const existing = this.get(id);
+  async update(
+    id: string,
+    patch: ObservationUpdate
+  ): Promise<Observation | null> {
+    const existing = await this.get(id);
     if (!existing) return null;
 
     const next: Observation = {
@@ -354,13 +390,11 @@ export class ObservationStore {
       updated_at: new Date().toISOString(),
     };
 
-    this.db
-      .prepare(
-        `UPDATE observations
-         SET skill_name = ?, kind = ?, summary = ?, detail = ?, trigger = ?, tags = ?, updated_at = ?
-         WHERE id = ?`
-      )
-      .run(
+    await this.db.execute({
+      sql: `UPDATE observations
+            SET skill_name = ?, kind = ?, summary = ?, detail = ?, trigger = ?, tags = ?, updated_at = ?
+            WHERE id = ?`,
+      args: [
         next.skill_name,
         next.kind,
         next.summary,
@@ -368,8 +402,9 @@ export class ObservationStore {
         next.trigger,
         JSON.stringify(next.tags),
         next.updated_at,
-        id
-      );
+        id,
+      ],
+    });
 
     return next;
   }
@@ -379,12 +414,12 @@ export class ObservationStore {
    * the detail as a lightweight, in-place audit trail. Returns the updated
    * observation, or null if not found.
    */
-  setStatus(
+  async setStatus(
     id: string,
     status: ObservationStatus,
     note?: string
-  ): Observation | null {
-    const existing = this.get(id);
+  ): Promise<Observation | null> {
+    const existing = await this.get(id);
     if (!existing) return null;
 
     const now = new Date().toISOString();
@@ -392,39 +427,41 @@ export class ObservationStore {
       ? `${existing.detail}\n\n_[${now} → ${status}] ${note}_`
       : existing.detail;
 
-    this.db
-      .prepare(
-        `UPDATE observations
-         SET status = ?, detail = ?, updated_at = ?
-         WHERE id = ?`
-      )
-      .run(status, detail, now, id);
+    await this.db.execute({
+      sql: `UPDATE observations
+            SET status = ?, detail = ?, updated_at = ?
+            WHERE id = ?`,
+      args: [status, detail, now, id],
+    });
 
     return { ...existing, status, detail, updated_at: now };
   }
 
   /** Permanently delete an observation. Returns true if a row was deleted. */
-  delete(id: string): boolean {
-    const info = this.db
-      .prepare(`DELETE FROM observations WHERE id = ?`)
-      .run(id);
-    return info.changes > 0;
+  async delete(id: string): Promise<boolean> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `DELETE FROM observations WHERE id = ?`,
+      args: [id],
+    });
+    return result.rowsAffected > 0;
   }
 
   /** Increment the times_referenced counter. Returns the new count, or null if not found. */
-  recordUsed(id: string): number | null {
-    const result = this.db
-      .prepare<[string], { times_referenced: number }>(
-        `UPDATE observations
-         SET times_referenced = times_referenced + 1
-         WHERE id = ?
-         RETURNING times_referenced`
-      )
-      .get(id);
-    return result?.times_referenced ?? null;
+  async recordUsed(id: string): Promise<number | null> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `UPDATE observations
+            SET times_referenced = times_referenced + 1
+            WHERE id = ?
+            RETURNING times_referenced`,
+      args: [id],
+    });
+    const row = result.rows[0];
+    return row ? getNumber(row, "times_referenced") : null;
   }
 
-  /** Close the underlying SQLite handle. */
+  /** Close the underlying libSQL client. */
   close(): void {
     this.db.close();
   }

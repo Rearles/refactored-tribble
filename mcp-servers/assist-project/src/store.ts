@@ -1,5 +1,14 @@
 /**
- * FactStore — SQLite-backed persistence for project facts.
+ * FactStore — libSQL-backed persistence for project facts.
+ *
+ * Storage backend is resolved at construction time (same pattern as
+ * assist-memory's LessonStore):
+ *   - If TURSO_DATABASE_URL is set (with TURSO_AUTH_TOKEN), facts live in a
+ *     remote Turso database — shared across every session on every machine.
+ *   - Otherwise, facts live in a local SQLite file (same layout as before),
+ *     so the server still works offline with zero configuration.
+ * The three assist-* servers share one Turso database; each owns its own
+ * tables (`facts` + `facts_fts` here), so they coexist without collision.
  *
  * Schema:
  *   - `facts` table holds the canonical data, partitioned by `project`.
@@ -13,7 +22,7 @@
  * are automatically scoped to the project name supplied at construction.
  */
 
-import Database from "better-sqlite3";
+import { createClient, type Client, type Row } from "@libsql/client";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -25,7 +34,7 @@ import type {
   ScoredProjectFact,
 } from "./types.js";
 
-/** Default DB location: ~/.claude-tools/assist-project/facts.db */
+/** Default local DB location: ~/.claude-tools/assist-project/facts.db */
 export function defaultDbPath(): string {
   return join(homedir(), ".claude-tools", "assist-project", "facts.db");
 }
@@ -54,38 +63,41 @@ function normalizeTags(tags: string[]): string[] {
   return out;
 }
 
-interface FactRow {
-  id: string;
-  project: string;
-  scope: string;
-  key: string;
-  value: string;
-  context: string;
-  tags: string; // JSON-encoded string[]
-  created_at: string;
-  updated_at: string;
+/** Narrow a libSQL row value to string, failing loudly on schema drift. */
+function getString(row: Row, col: string): string {
+  const v = row[col];
+  if (typeof v !== "string") {
+    throw new Error(`Expected string in column '${col}', got ${typeof v}`);
+  }
+  return v;
 }
 
-interface ScoredFactRow extends FactRow {
-  score: number;
+/** Narrow a libSQL row value to number (integers may arrive as bigint). */
+function getNumber(row: Row, col: string): number {
+  const v = row[col];
+  if (typeof v === "bigint") return Number(v);
+  if (typeof v !== "number") {
+    throw new Error(`Expected number in column '${col}', got ${typeof v}`);
+  }
+  return v;
 }
 
-function rowToFact(row: FactRow): ProjectFact {
+function rowToFact(row: Row): ProjectFact {
   return {
-    id: row.id,
-    project: row.project,
-    scope: row.scope,
-    key: row.key,
-    value: row.value,
-    context: row.context,
-    tags: JSON.parse(row.tags) as string[],
-    created_at: row.created_at,
-    updated_at: row.updated_at,
+    id: getString(row, "id"),
+    project: getString(row, "project"),
+    scope: getString(row, "scope"),
+    key: getString(row, "key"),
+    value: getString(row, "value"),
+    context: getString(row, "context"),
+    tags: JSON.parse(getString(row, "tags")) as string[],
+    created_at: getString(row, "created_at"),
+    updated_at: getString(row, "updated_at"),
   };
 }
 
-function scoredRowToFact(row: ScoredFactRow): ScoredProjectFact {
-  return { ...rowToFact(row), score: row.score };
+function rowToScoredFact(row: Row): ScoredProjectFact {
+  return { ...rowToFact(row), score: getNumber(row, "score") };
 }
 
 /**
@@ -102,23 +114,43 @@ function buildFtsQuery(input: string): string {
 }
 
 export class FactStore {
-  private readonly db: Database.Database;
+  private readonly db: Client;
   private readonly project: string;
+  /** Resolves once the schema is in place; every method awaits it. */
+  private readonly ready: Promise<void>;
 
-  constructor(
-    dbPath: string = defaultDbPath(),
-    project: string = defaultProject()
-  ) {
-    mkdirSync(dirname(dbPath), { recursive: true });
-    this.db = new Database(dbPath);
-    this.db.pragma("journal_mode = WAL");
-    this.db.pragma("foreign_keys = ON");
+  /**
+   * With no `dbPath`, connects to Turso when TURSO_DATABASE_URL is set and
+   * falls back to the default local file otherwise. Passing an explicit
+   * `dbPath` always uses that local file (used by the smoke test).
+   */
+  constructor(dbPath?: string, project: string = defaultProject()) {
     this.project = project;
-    this.initSchema();
+    const remoteUrl = process.env.TURSO_DATABASE_URL;
+    if (dbPath === undefined && remoteUrl) {
+      this.db = createClient({
+        url: remoteUrl,
+        authToken: process.env.TURSO_AUTH_TOKEN,
+      });
+      this.ready = this.initSchema();
+    } else {
+      const path = dbPath ?? defaultDbPath();
+      // Make sure the parent directory exists before libSQL opens the file.
+      mkdirSync(dirname(path), { recursive: true });
+      this.db = createClient({ url: "file:" + path });
+      this.ready = this.initLocalPragmas().then(() => this.initSchema());
+    }
   }
 
-  private initSchema(): void {
-    this.db.exec(`
+  /** WAL only applies to local files; Turso manages journaling itself. */
+  private async initLocalPragmas(): Promise<void> {
+    await this.db.execute("PRAGMA journal_mode = WAL");
+    await this.db.execute("PRAGMA foreign_keys = ON");
+  }
+
+  /** Idempotent: safe to call on every startup. */
+  private async initSchema(): Promise<void> {
+    await this.db.executeMultiple(`
       CREATE TABLE IF NOT EXISTS facts (
         id         TEXT PRIMARY KEY,
         project    TEXT NOT NULL,
@@ -163,17 +195,17 @@ export class FactStore {
     `);
   }
 
-  add(input: NewProjectFact): ProjectFact {
+  /** Insert a new fact and return it (with generated id + timestamps). */
+  async add(input: NewProjectFact): Promise<ProjectFact> {
+    await this.ready;
     const id = generateId();
     const now = new Date().toISOString();
     const tags = normalizeTags(input.tags ?? []);
 
-    this.db
-      .prepare(
-        `INSERT INTO facts (id, project, scope, key, value, context, tags, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+    await this.db.execute({
+      sql: `INSERT INTO facts (id, project, scope, key, value, context, tags, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
         id,
         this.project,
         input.scope,
@@ -182,8 +214,9 @@ export class FactStore {
         input.context,
         JSON.stringify(tags),
         now,
-        now
-      );
+        now,
+      ],
+    });
 
     return {
       id,
@@ -198,120 +231,108 @@ export class FactStore {
     };
   }
 
-  get(id: string): ProjectFact | null {
-    const row = this.db
-      .prepare<[string, string], FactRow>(
-        `SELECT * FROM facts WHERE id = ? AND project = ?`
-      )
-      .get(id, this.project);
+  /** Get a single fact by id (scoped to this project), or null if not found. */
+  async get(id: string): Promise<ProjectFact | null> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `SELECT * FROM facts WHERE id = ? AND project = ?`,
+      args: [id, this.project],
+    });
+    const row = result.rows[0];
     return row ? rowToFact(row) : null;
   }
 
-  list(opts: {
+  /**
+   * List facts, optionally filtered by scope and/or tag. Newest first.
+   * Tag filtering uses JSON containment via the tags column.
+   */
+  async list(opts: {
     scope?: string;
     tag?: string;
     limit: number;
     offset: number;
-  }): ProjectFact[] {
-    let rows: FactRow[];
-
-    if (opts.scope && opts.tag) {
-      const needle = `"${opts.tag.trim().toLowerCase()}"`;
-      rows = this.db
-        .prepare<[string, string, string, number, number], FactRow>(
-          `SELECT * FROM facts
-           WHERE project = ? AND scope = ? AND tags LIKE '%' || ? || '%'
-           ORDER BY created_at DESC LIMIT ? OFFSET ?`
-        )
-        .all(this.project, opts.scope, needle, opts.limit, opts.offset);
-    } else if (opts.scope) {
-      rows = this.db
-        .prepare<[string, string, number, number], FactRow>(
-          `SELECT * FROM facts
-           WHERE project = ? AND scope = ?
-           ORDER BY created_at DESC LIMIT ? OFFSET ?`
-        )
-        .all(this.project, opts.scope, opts.limit, opts.offset);
-    } else if (opts.tag) {
-      const needle = `"${opts.tag.trim().toLowerCase()}"`;
-      rows = this.db
-        .prepare<[string, string, number, number], FactRow>(
-          `SELECT * FROM facts
-           WHERE project = ? AND tags LIKE '%' || ? || '%'
-           ORDER BY created_at DESC LIMIT ? OFFSET ?`
-        )
-        .all(this.project, needle, opts.limit, opts.offset);
-    } else {
-      rows = this.db
-        .prepare<[string, number, number], FactRow>(
-          `SELECT * FROM facts
-           WHERE project = ?
-           ORDER BY created_at DESC LIMIT ? OFFSET ?`
-        )
-        .all(this.project, opts.limit, opts.offset);
-    }
-
-    return rows.map(rowToFact);
+  }): Promise<ProjectFact[]> {
+    await this.ready;
+    const { where, params } = this.buildFilter(opts);
+    const result = await this.db.execute({
+      sql: `SELECT * FROM facts
+            ${where}
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?`,
+      args: [...params, opts.limit, opts.offset],
+    });
+    return result.rows.map(rowToFact);
   }
 
-  count(opts: { scope?: string; tag?: string } = {}): number {
-    if (opts.scope && opts.tag) {
-      const needle = `"${opts.tag.trim().toLowerCase()}"`;
-      const row = this.db
-        .prepare<[string, string, string], { c: number }>(
-          `SELECT COUNT(*) AS c FROM facts
-           WHERE project = ? AND scope = ? AND tags LIKE '%' || ? || '%'`
-        )
-        .get(this.project, opts.scope, needle);
-      return row?.c ?? 0;
-    }
+  /** Total count matching the same filters. Useful for pagination UX. */
+  async count(opts: { scope?: string; tag?: string } = {}): Promise<number> {
+    await this.ready;
+    const { where, params } = this.buildFilter(opts);
+    const result = await this.db.execute({
+      sql: `SELECT COUNT(*) AS c FROM facts ${where}`,
+      args: params,
+    });
+    const row = result.rows[0];
+    return row ? getNumber(row, "c") : 0;
+  }
+
+  /**
+   * Build a shared WHERE clause + bound params for list/count. Always scoped
+   * to this store's project. Tags are normalized to lowercase on write, so
+   * we lowercase the needle too.
+   */
+  private buildFilter(opts: { scope?: string; tag?: string }): {
+    where: string;
+    params: string[];
+  } {
+    const clauses: string[] = ["project = ?"];
+    const params: string[] = [this.project];
     if (opts.scope) {
-      const row = this.db
-        .prepare<[string, string], { c: number }>(
-          `SELECT COUNT(*) AS c FROM facts WHERE project = ? AND scope = ?`
-        )
-        .get(this.project, opts.scope);
-      return row?.c ?? 0;
+      clauses.push("scope = ?");
+      params.push(opts.scope);
     }
     if (opts.tag) {
-      const needle = `"${opts.tag.trim().toLowerCase()}"`;
-      const row = this.db
-        .prepare<[string, string], { c: number }>(
-          `SELECT COUNT(*) AS c FROM facts WHERE project = ? AND tags LIKE '%' || ? || '%'`
-        )
-        .get(this.project, needle);
-      return row?.c ?? 0;
+      clauses.push("tags LIKE '%' || ? || '%'");
+      params.push(`"${opts.tag.trim().toLowerCase()}"`);
     }
-    const row = this.db
-      .prepare<[string], { c: number }>(
-        `SELECT COUNT(*) AS c FROM facts WHERE project = ?`
-      )
-      .get(this.project);
-    return row?.c ?? 0;
+    return { where: `WHERE ${clauses.join(" AND ")}`, params };
   }
 
-  search(query: string, limit: number): ScoredProjectFact[] {
+  /** Full-text search with bm25 ranking. Returns facts ordered by relevance. */
+  async search(query: string, limit: number): Promise<ScoredProjectFact[]> {
+    await this.ready;
     const ftsQuery = buildFtsQuery(query);
-    const rows = this.db
-      .prepare<[string, string, number], ScoredFactRow>(
-        `SELECT facts.*, bm25(facts_fts) AS score
-         FROM facts_fts
-         JOIN facts ON facts.rowid = facts_fts.rowid
-         WHERE facts_fts MATCH ?
-         AND facts.project = ?
-         ORDER BY score
-         LIMIT ?`
-      )
-      .all(ftsQuery, this.project, limit);
-    return rows.map(scoredRowToFact);
+    const result = await this.db.execute({
+      sql: `SELECT facts.*, bm25(facts_fts) AS score
+            FROM facts_fts
+            JOIN facts ON facts.rowid = facts_fts.rowid
+            WHERE facts_fts MATCH ?
+            AND facts.project = ?
+            ORDER BY score
+            LIMIT ?`,
+      args: [ftsQuery, this.project, limit],
+    });
+    return result.rows.map(rowToScoredFact);
   }
 
-  relevant(context: string, limit: number): ScoredProjectFact[] {
+  /**
+   * Find facts relevant to a task context. Currently the same as `search`;
+   * kept as its own method so it can evolve independently without churning
+   * the tool API.
+   */
+  async relevant(
+    context: string,
+    limit: number
+  ): Promise<ScoredProjectFact[]> {
     return this.search(context, limit);
   }
 
-  update(id: string, patch: ProjectFactUpdate): ProjectFact | null {
-    const existing = this.get(id);
+  /** Update an existing fact. Returns the updated fact, or null if not found. */
+  async update(
+    id: string,
+    patch: ProjectFactUpdate
+  ): Promise<ProjectFact | null> {
+    const existing = await this.get(id);
     if (!existing) return null;
 
     const next: ProjectFact = {
@@ -325,13 +346,11 @@ export class FactStore {
       updated_at: new Date().toISOString(),
     };
 
-    this.db
-      .prepare(
-        `UPDATE facts
-         SET scope = ?, key = ?, value = ?, context = ?, tags = ?, updated_at = ?
-         WHERE id = ? AND project = ?`
-      )
-      .run(
+    await this.db.execute({
+      sql: `UPDATE facts
+            SET scope = ?, key = ?, value = ?, context = ?, tags = ?, updated_at = ?
+            WHERE id = ? AND project = ?`,
+      args: [
         next.scope,
         next.key,
         next.value,
@@ -339,19 +358,24 @@ export class FactStore {
         JSON.stringify(next.tags),
         next.updated_at,
         id,
-        this.project
-      );
+        this.project,
+      ],
+    });
 
     return next;
   }
 
-  delete(id: string): boolean {
-    const info = this.db
-      .prepare(`DELETE FROM facts WHERE id = ? AND project = ?`)
-      .run(id, this.project);
-    return info.changes > 0;
+  /** Permanently delete a fact. Returns true if a row was deleted. */
+  async delete(id: string): Promise<boolean> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `DELETE FROM facts WHERE id = ? AND project = ?`,
+      args: [id, this.project],
+    });
+    return result.rowsAffected > 0;
   }
 
+  /** Close the underlying libSQL client. */
   close(): void {
     this.db.close();
   }

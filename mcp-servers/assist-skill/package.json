@@ -1,7 +1,7 @@
 {
   "name": "assist-skill-mcp-server",
   "version": "0.1.0",
-  "description": "MCP server for capturing and curating observations about the skills in this repo — optimizations, expansions, new-skill ideas, and friction. Backed by SQLite with FTS5 full-text search.",
+  "description": "MCP server for capturing and curating observations about the skills in this repo \u2014 optimizations, expansions, new-skill ideas, and friction. Backed by libSQL (Turso remote or local SQLite file) with FTS5 full-text search.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -18,12 +18,11 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@libsql/client": "^0.17.4",
     "@modelcontextprotocol/sdk": "^1.6.1",
-    "better-sqlite3": "^11.5.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"

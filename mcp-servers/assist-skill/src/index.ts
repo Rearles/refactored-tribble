@@ -113,7 +113,7 @@ Example trigger: "I just ran create-plan and it re-read three files that were al
     },
   },
   async (input) => {
-    const obs = store.add(input);
+    const obs = await store.add(input);
     return jsonResult(obs);
   }
 );
@@ -140,7 +140,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const obs = store.get(id);
+    const obs = await store.get(id);
     if (!obs) {
       return textResult(`No observation found with id '${id}'.`);
     }
@@ -178,8 +178,8 @@ Returns:
   },
   async ({ skill_name, kind, status, tag, limit, offset }) => {
     const filter = { skill_name, kind, status, tag };
-    const observations = store.list({ ...filter, limit, offset });
-    const total = store.count(filter);
+    const observations = await store.list({ ...filter, limit, offset });
+    const total = await store.count(filter);
     const hasMore = total > offset + observations.length;
     return jsonResult({
       total,
@@ -217,7 +217,7 @@ Use this to find observations on a topic across all skills. To pull up the backl
     },
   },
   async ({ query, limit }) => {
-    const results = store.search(query, limit);
+    const results = await store.search(query, limit);
     return jsonResult({ query, count: results.length, observations: results });
   }
 );
@@ -250,7 +250,7 @@ After an observation informs a change, call skill_record_used with its id, and s
     },
   },
   async ({ skill_name, include_resolved, limit }) => {
-    const results = store.relevant(skill_name, {
+    const results = await store.relevant(skill_name, {
       includeResolved: include_resolved,
       limit,
     });
@@ -304,7 +304,7 @@ Returns:
       return textResult(parsed.error.issues[0]?.message ?? "Invalid update.");
     }
     const { id, ...patch } = parsed.data;
-    const updated = store.update(id, patch);
+    const updated = await store.update(id, patch);
     if (!updated) {
       return textResult(`No observation found with id '${id}'.`);
     }
@@ -340,7 +340,7 @@ Returns:
     },
   },
   async ({ id, status, note }) => {
-    const updated = store.setStatus(id, status, note);
+    const updated = await store.setStatus(id, status, note);
     if (!updated) {
       return textResult(`No observation found with id '${id}'.`);
     }
@@ -370,7 +370,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const newCount = store.recordUsed(id);
+    const newCount = await store.recordUsed(id);
     if (newCount === null) {
       return textResult(`No observation found with id '${id}'.`);
     }
@@ -404,7 +404,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const deleted = store.delete(id);
+    const deleted = await store.delete(id);
     if (!deleted) {
       return textResult(`No observation found with id '${id}'.`);
     }

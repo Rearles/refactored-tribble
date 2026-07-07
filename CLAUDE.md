@@ -58,7 +58,7 @@ The implementation is already written. Your job is to set it up and verify it wo
 
 ### When things go wrong
 
-- **`npm install` fails on `better-sqlite3`** — applies to the servers still using it (assist-project, assist-skill); it needs a C++ toolchain. On macOS: `xcode-select --install`. On Linux: `build-essential` and `python3`. On Windows: `npm install --global windows-build-tools` or use WSL. (assist-memory uses `@libsql/client`, which ships prebuilt binaries.)
+- **`npm install` fails on a native module** — all three servers (assist-memory, assist-project, assist-skill) use `@libsql/client`, which ships prebuilt binaries, so no C++ toolchain is needed. If an error mentions `better-sqlite3`, the checkout or `node_modules` is stale — reinstall and rebuild.
 - **Server doesn't appear in Claude Desktop** — check the Claude Desktop logs (Help → Open Logs in the app). Most often it's an incorrect path in the config or a build that didn't actually produce `dist/index.js`.
 - **Tools work but no lessons persist** — in remote (Turso) mode, verify `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set in the environment the server was launched from; a 403 "Host not in allowlist" error means the environment's network egress policy needs `*.turso.io` added. In local-fallback mode, verify `~/.claude-tools/assist-memory/lessons.db` exists and is being written to — and remember that in ephemeral remote sessions that local file dies with the container, which is exactly what remote mode fixes.
 
@@ -66,7 +66,7 @@ The implementation is already written. Your job is to set it up and verify it wo
 
 - Don't refactor the architecture without asking the user first — they want to learn how this works as-is before changing it.
 - Don't add features beyond what's in the spec (no embedding-based search, no remote sync, etc.) until v1 is solid and the user asks.
-- Don't replace `@libsql/client` in assist-memory with something else — it's the chosen storage layer. (Originally `better-sqlite3`; swapped with the user's approval in July 2026 so lessons persist to a remote Turso database across sessions. Remote mode activates when `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` are set in the environment; without them it falls back to the same local SQLite file as before. Credentials live in environment settings / Claude Desktop config, never in the repo — `.mcp.json` is git-tracked.)
+- Don't replace `@libsql/client` in the assist-* servers with something else — it's the chosen storage layer. (Originally `better-sqlite3`; assist-memory was swapped with the user's approval in July 2026 so lessons persist to a remote Turso database across sessions, and assist-project + assist-skill followed at the user's request. Remote mode activates when `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` are set in the environment; without them each server falls back to the same local SQLite file as before. All three servers share one Turso database, each owning its own tables — `lessons`, `facts`, `observations`. Credentials live in environment settings / Claude Desktop config, never in the repo — `.mcp.json` is git-tracked.)
 - Don't switch from stdio to HTTP transport — this is local-only.
 
 ## After v1 is working
