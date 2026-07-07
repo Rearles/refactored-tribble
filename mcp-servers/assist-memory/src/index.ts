@@ -99,7 +99,7 @@ Example trigger: "I just figured out that batching 3 related file reads into one
     },
   },
   async (input) => {
-    const lesson = store.add(input);
+    const lesson = await store.add(input);
     return jsonResult(lesson);
   }
 );
@@ -126,7 +126,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const lesson = store.get(id);
+    const lesson = await store.get(id);
     if (!lesson) {
       return textResult(`No lesson found with id '${id}'.`);
     }
@@ -158,8 +158,8 @@ Returns:
     },
   },
   async ({ tag, limit, offset }) => {
-    const lessons = store.list({ tag, limit, offset });
-    const total = store.count({ tag });
+    const lessons = await store.list({ tag, limit, offset });
+    const total = await store.count({ tag });
     const hasMore = total > offset + lessons.length;
     return jsonResult({
       total,
@@ -197,7 +197,7 @@ Use this when you're looking for lessons on a specific topic. For "what lessons 
     },
   },
   async ({ query, limit }) => {
-    const results = store.search(query, limit);
+    const results = await store.search(query, limit);
     return jsonResult({ query, count: results.length, lessons: results });
   }
 );
@@ -227,7 +227,7 @@ After applying a lesson, call memory_record_used with its id so we can track whi
     },
   },
   async ({ task_description, limit }) => {
-    const results = store.relevant(task_description, limit);
+    const results = await store.relevant(task_description, limit);
     if (results.length === 0) {
       return textResult(
         `No lessons found matching task: "${task_description}".\n\nIf you learn something useful during this task, consider saving it with memory_add_lesson.`
@@ -276,7 +276,7 @@ Returns:
       return textResult(parsed.error.issues[0]?.message ?? "Invalid update.");
     }
     const { id, ...patch } = parsed.data;
-    const updated = store.update(id, patch);
+    const updated = await store.update(id, patch);
     if (!updated) {
       return textResult(`No lesson found with id '${id}'.`);
     }
@@ -306,7 +306,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const deleted = store.delete(id);
+    const deleted = await store.delete(id);
     if (!deleted) {
       return textResult(`No lesson found with id '${id}'.`);
     }
@@ -336,7 +336,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const newCount = store.recordUsed(id);
+    const newCount = await store.recordUsed(id);
     if (newCount === null) {
       return textResult(`No lesson found with id '${id}'.`);
     }

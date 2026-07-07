@@ -1,5 +1,11 @@
 /**
- * LessonStore — SQLite-backed persistence for lessons.
+ * LessonStore — libSQL-backed persistence for lessons.
+ *
+ * Storage backend is resolved at construction time:
+ *   - If TURSO_DATABASE_URL is set (with TURSO_AUTH_TOKEN), lessons live in a
+ *     remote Turso database — shared across every session on every machine.
+ *   - Otherwise, lessons live in a local SQLite file (same layout as before),
+ *     so the server still works offline with zero configuration.
  *
  * Schema:
  *   - `lessons` table holds the canonical data.
@@ -11,7 +17,7 @@
  * pulling in a vector DB or external search service.
  */
 
-import Database from "better-sqlite3";
+import { createClient, type Client, type Row } from "@libsql/client";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -23,7 +29,7 @@ import type {
   ScoredLesson,
 } from "./types.js";
 
-/** Default DB location: ~/.claude-tools/assist-memory/lessons.db */
+/** Default local DB location: ~/.claude-tools/assist-memory/lessons.db */
 export function defaultDbPath(): string {
   return join(homedir(), ".claude-tools", "assist-memory", "lessons.db");
 }
@@ -47,40 +53,40 @@ function normalizeTags(tags: string[]): string[] {
   return out;
 }
 
-/**
- * Shape returned by raw SQL queries before tags are JSON-parsed.
- * Kept private to this module.
- */
-interface LessonRow {
-  id: string;
-  title: string;
-  content: string;
-  applies_when: string;
-  tags: string; // JSON-encoded string[]
-  created_at: string;
-  updated_at: string;
-  times_referenced: number;
+/** Narrow a libSQL row value to string, failing loudly on schema drift. */
+function getString(row: Row, col: string): string {
+  const v = row[col];
+  if (typeof v !== "string") {
+    throw new Error(`Expected string in column '${col}', got ${typeof v}`);
+  }
+  return v;
 }
 
-interface ScoredLessonRow extends LessonRow {
-  score: number;
+/** Narrow a libSQL row value to number (integers may arrive as bigint). */
+function getNumber(row: Row, col: string): number {
+  const v = row[col];
+  if (typeof v === "bigint") return Number(v);
+  if (typeof v !== "number") {
+    throw new Error(`Expected number in column '${col}', got ${typeof v}`);
+  }
+  return v;
 }
 
-function rowToLesson(row: LessonRow): Lesson {
+function rowToLesson(row: Row): Lesson {
   return {
-    id: row.id,
-    title: row.title,
-    content: row.content,
-    applies_when: row.applies_when,
-    tags: JSON.parse(row.tags) as string[],
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    times_referenced: row.times_referenced,
+    id: getString(row, "id"),
+    title: getString(row, "title"),
+    content: getString(row, "content"),
+    applies_when: getString(row, "applies_when"),
+    tags: JSON.parse(getString(row, "tags")) as string[],
+    created_at: getString(row, "created_at"),
+    updated_at: getString(row, "updated_at"),
+    times_referenced: getNumber(row, "times_referenced"),
   };
 }
 
-function scoredRowToLesson(row: ScoredLessonRow): ScoredLesson {
-  return { ...rowToLesson(row), score: row.score };
+function rowToScoredLesson(row: Row): ScoredLesson {
+  return { ...rowToLesson(row), score: getNumber(row, "score") };
 }
 
 /**
@@ -99,20 +105,41 @@ function buildFtsQuery(input: string): string {
 }
 
 export class LessonStore {
-  private readonly db: Database.Database;
+  private readonly db: Client;
+  /** Resolves once the schema is in place; every method awaits it. */
+  private readonly ready: Promise<void>;
 
-  constructor(dbPath: string = defaultDbPath()) {
-    // Make sure the parent directory exists before SQLite tries to open the file.
-    mkdirSync(dirname(dbPath), { recursive: true });
-    this.db = new Database(dbPath);
-    this.db.pragma("journal_mode = WAL");
-    this.db.pragma("foreign_keys = ON");
-    this.initSchema();
+  /**
+   * With no arguments, connects to Turso when TURSO_DATABASE_URL is set and
+   * falls back to the default local file otherwise. Passing an explicit
+   * `dbPath` always uses that local file (used by the smoke test).
+   */
+  constructor(dbPath?: string) {
+    const remoteUrl = process.env.TURSO_DATABASE_URL;
+    if (dbPath === undefined && remoteUrl) {
+      this.db = createClient({
+        url: remoteUrl,
+        authToken: process.env.TURSO_AUTH_TOKEN,
+      });
+      this.ready = this.initSchema();
+    } else {
+      const path = dbPath ?? defaultDbPath();
+      // Make sure the parent directory exists before libSQL opens the file.
+      mkdirSync(dirname(path), { recursive: true });
+      this.db = createClient({ url: "file:" + path });
+      this.ready = this.initLocalPragmas().then(() => this.initSchema());
+    }
+  }
+
+  /** WAL only applies to local files; Turso manages journaling itself. */
+  private async initLocalPragmas(): Promise<void> {
+    await this.db.execute("PRAGMA journal_mode = WAL");
+    await this.db.execute("PRAGMA foreign_keys = ON");
   }
 
   /** Idempotent: safe to call on every startup. */
-  private initSchema(): void {
-    this.db.exec(`
+  private async initSchema(): Promise<void> {
+    await this.db.executeMultiple(`
       CREATE TABLE IF NOT EXISTS lessons (
         id               TEXT PRIMARY KEY,
         title            TEXT NOT NULL,
@@ -153,25 +180,25 @@ export class LessonStore {
   }
 
   /** Insert a new lesson and return it (with generated id + timestamps). */
-  add(input: NewLesson): Lesson {
+  async add(input: NewLesson): Promise<Lesson> {
+    await this.ready;
     const id = generateId();
     const now = new Date().toISOString();
     const tags = normalizeTags(input.tags ?? []);
 
-    this.db
-      .prepare(
-        `INSERT INTO lessons (id, title, content, applies_when, tags, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+    await this.db.execute({
+      sql: `INSERT INTO lessons (id, title, content, applies_when, tags, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      args: [
         id,
         input.title,
         input.content,
         input.applies_when,
         JSON.stringify(tags),
         now,
-        now
-      );
+        now,
+      ],
+    });
 
     return {
       id,
@@ -186,10 +213,13 @@ export class LessonStore {
   }
 
   /** Get a single lesson by id, or null if not found. */
-  get(id: string): Lesson | null {
-    const row = this.db
-      .prepare<[string], LessonRow>(`SELECT * FROM lessons WHERE id = ?`)
-      .get(id);
+  async get(id: string): Promise<Lesson | null> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `SELECT * FROM lessons WHERE id = ?`,
+      args: [id],
+    });
+    const row = result.rows[0];
     return row ? rowToLesson(row) : null;
   }
 
@@ -197,65 +227,68 @@ export class LessonStore {
    * List lessons, optionally filtered by tag. Newest first.
    * Tag filtering uses JSON containment via the tags column.
    */
-  list(opts: { tag?: string; limit: number; offset: number }): Lesson[] {
-    let rows: LessonRow[];
+  async list(opts: {
+    tag?: string;
+    limit: number;
+    offset: number;
+  }): Promise<Lesson[]> {
+    await this.ready;
+    let result;
 
     if (opts.tag) {
       // Match the tag inside the JSON array. Tags are normalized to lowercase
       // on write, so we lowercase the query side too.
       const needle = `"${opts.tag.trim().toLowerCase()}"`;
-      rows = this.db
-        .prepare<[string, number, number], LessonRow>(
-          `SELECT * FROM lessons
-           WHERE tags LIKE '%' || ? || '%'
-           ORDER BY created_at DESC
-           LIMIT ? OFFSET ?`
-        )
-        .all(needle, opts.limit, opts.offset);
+      result = await this.db.execute({
+        sql: `SELECT * FROM lessons
+              WHERE tags LIKE '%' || ? || '%'
+              ORDER BY created_at DESC
+              LIMIT ? OFFSET ?`,
+        args: [needle, opts.limit, opts.offset],
+      });
     } else {
-      rows = this.db
-        .prepare<[number, number], LessonRow>(
-          `SELECT * FROM lessons
-           ORDER BY created_at DESC
-           LIMIT ? OFFSET ?`
-        )
-        .all(opts.limit, opts.offset);
+      result = await this.db.execute({
+        sql: `SELECT * FROM lessons
+              ORDER BY created_at DESC
+              LIMIT ? OFFSET ?`,
+        args: [opts.limit, opts.offset],
+      });
     }
 
-    return rows.map(rowToLesson);
+    return result.rows.map(rowToLesson);
   }
 
   /** Total count, optionally filtered by tag. Useful for pagination UX. */
-  count(opts: { tag?: string } = {}): number {
+  async count(opts: { tag?: string } = {}): Promise<number> {
+    await this.ready;
+    let result;
     if (opts.tag) {
       const needle = `"${opts.tag.trim().toLowerCase()}"`;
-      const row = this.db
-        .prepare<[string], { c: number }>(
-          `SELECT COUNT(*) AS c FROM lessons WHERE tags LIKE '%' || ? || '%'`
-        )
-        .get(needle);
-      return row?.c ?? 0;
+      result = await this.db.execute({
+        sql: `SELECT COUNT(*) AS c FROM lessons WHERE tags LIKE '%' || ? || '%'`,
+        args: [needle],
+      });
+    } else {
+      result = await this.db.execute(`SELECT COUNT(*) AS c FROM lessons`);
     }
-    const row = this.db
-      .prepare<[], { c: number }>(`SELECT COUNT(*) AS c FROM lessons`)
-      .get();
-    return row?.c ?? 0;
+    const row = result.rows[0];
+    return row ? getNumber(row, "c") : 0;
   }
 
   /** Full-text search with bm25 ranking. Returns lessons ordered by relevance. */
-  search(query: string, limit: number): ScoredLesson[] {
+  async search(query: string, limit: number): Promise<ScoredLesson[]> {
+    await this.ready;
     const ftsQuery = buildFtsQuery(query);
-    const rows = this.db
-      .prepare<[string, number], ScoredLessonRow>(
-        `SELECT lessons.*, bm25(lessons_fts) AS score
-         FROM lessons_fts
-         JOIN lessons ON lessons.rowid = lessons_fts.rowid
-         WHERE lessons_fts MATCH ?
-         ORDER BY score
-         LIMIT ?`
-      )
-      .all(ftsQuery, limit);
-    return rows.map(scoredRowToLesson);
+    const result = await this.db.execute({
+      sql: `SELECT lessons.*, bm25(lessons_fts) AS score
+            FROM lessons_fts
+            JOIN lessons ON lessons.rowid = lessons_fts.rowid
+            WHERE lessons_fts MATCH ?
+            ORDER BY score
+            LIMIT ?`,
+      args: [ftsQuery, limit],
+    });
+    return result.rows.map(rowToScoredLesson);
   }
 
   /**
@@ -266,13 +299,16 @@ export class LessonStore {
    * its own method so we can evolve it independently (e.g. add embedding
    * search later) without churning the tool API.
    */
-  relevant(taskDescription: string, limit: number): ScoredLesson[] {
+  async relevant(
+    taskDescription: string,
+    limit: number
+  ): Promise<ScoredLesson[]> {
     return this.search(taskDescription, limit);
   }
 
   /** Update an existing lesson. Returns the updated lesson, or null if not found. */
-  update(id: string, patch: LessonUpdate): Lesson | null {
-    const existing = this.get(id);
+  async update(id: string, patch: LessonUpdate): Promise<Lesson | null> {
+    const existing = await this.get(id);
     if (!existing) return null;
 
     const next: Lesson = {
@@ -284,44 +320,48 @@ export class LessonStore {
       updated_at: new Date().toISOString(),
     };
 
-    this.db
-      .prepare(
-        `UPDATE lessons
-         SET title = ?, content = ?, applies_when = ?, tags = ?, updated_at = ?
-         WHERE id = ?`
-      )
-      .run(
+    await this.db.execute({
+      sql: `UPDATE lessons
+            SET title = ?, content = ?, applies_when = ?, tags = ?, updated_at = ?
+            WHERE id = ?`,
+      args: [
         next.title,
         next.content,
         next.applies_when,
         JSON.stringify(next.tags),
         next.updated_at,
-        id
-      );
+        id,
+      ],
+    });
 
     return next;
   }
 
   /** Permanently delete a lesson. Returns true if a row was deleted. */
-  delete(id: string): boolean {
-    const info = this.db.prepare(`DELETE FROM lessons WHERE id = ?`).run(id);
-    return info.changes > 0;
+  async delete(id: string): Promise<boolean> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `DELETE FROM lessons WHERE id = ?`,
+      args: [id],
+    });
+    return result.rowsAffected > 0;
   }
 
   /** Increment the times_referenced counter. Returns the new count, or null if not found. */
-  recordUsed(id: string): number | null {
-    const result = this.db
-      .prepare<[string], { times_referenced: number }>(
-        `UPDATE lessons
-         SET times_referenced = times_referenced + 1
-         WHERE id = ?
-         RETURNING times_referenced`
-      )
-      .get(id);
-    return result?.times_referenced ?? null;
+  async recordUsed(id: string): Promise<number | null> {
+    await this.ready;
+    const result = await this.db.execute({
+      sql: `UPDATE lessons
+            SET times_referenced = times_referenced + 1
+            WHERE id = ?
+            RETURNING times_referenced`,
+      args: [id],
+    });
+    const row = result.rows[0];
+    return row ? getNumber(row, "times_referenced") : null;
   }
 
-  /** Close the underlying SQLite handle. */
+  /** Close the underlying libSQL client. */
   close(): void {
     this.db.close();
   }

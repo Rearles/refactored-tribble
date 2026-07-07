@@ -2,6 +2,8 @@
 
 A local MCP server that gives Claude persistent, retrievable lessons learned. Store insights from one task, retrieve them in another.
 
+Storage is [libSQL](https://github.com/tursodatabase/libsql): point it at a hosted [Turso](https://turso.tech/) database via environment variables and lessons persist across every session on every machine; leave them unset and it falls back to a local SQLite file.
+
 ## What's a "lesson"?
 
 A small piece of reusable wisdom — a pattern, a gotcha, a workflow that worked well. Each lesson has:
@@ -36,10 +38,7 @@ npm install
 npm run build
 ```
 
-If `npm install` fails on `better-sqlite3`, you need a C++ toolchain:
-- **macOS:** `xcode-select --install`
-- **Linux (Debian/Ubuntu):** `sudo apt install build-essential python3`
-- **Windows:** install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) or use WSL
+`@libsql/client` ships prebuilt native binaries for the local-file mode, so no C++ toolchain is needed.
 
 ### 2. Verify it works
 
@@ -69,7 +68,11 @@ Add an entry (replace the path with your actual repo location):
   "mcpServers": {
     "assist-memory": {
       "command": "node",
-      "args": ["/absolute/path/to/claude-tools/mcp-servers/assist-memory/dist/index.js"]
+      "args": ["/absolute/path/to/claude-tools/mcp-servers/assist-memory/dist/index.js"],
+      "env": {
+        "TURSO_DATABASE_URL": "libsql://<your-db>.turso.io",
+        "TURSO_AUTH_TOKEN": "<token>"
+      }
     }
   }
 }
@@ -85,9 +88,18 @@ Then in another chat:
 
 ## Where data lives
 
-`~/.claude-tools/assist-memory/lessons.db`
+**Remote (recommended):** set both of these in the server's environment and lessons live in your Turso database, shared across all sessions:
 
-It's a single SQLite file. You can inspect it with the `sqlite3` CLI:
+```bash
+TURSO_DATABASE_URL=libsql://<your-db>.turso.io
+TURSO_AUTH_TOKEN=<token from the Turso dashboard>
+```
+
+- **Claude Code (web/remote):** add both as environment variables in the environment's settings, and add `*.turso.io` to the network egress allowlist if the environment restricts outbound domains.
+- **Claude Desktop:** add an `"env": { ... }` block to the server entry in `claude_desktop_config.json` (see below).
+- Never commit the token — `.mcp.json` is git-tracked, so credentials stay in the environment, not the repo.
+
+**Local fallback:** with the variables unset, lessons live in `~/.claude-tools/assist-memory/lessons.db` — a single SQLite file you can inspect with the `sqlite3` CLI:
 
 ```bash
 sqlite3 ~/.claude-tools/assist-memory/lessons.db
@@ -97,7 +109,7 @@ sqlite> SELECT id, title, applies_when FROM lessons;
 
 ## Architecture (one-paragraph version)
 
-`src/store.ts` is a `LessonStore` class wrapping a `better-sqlite3` database. The schema is one table (`lessons`) plus an FTS5 virtual table (`lessons_fts`) kept in sync via three triggers. Full-text search uses bm25 ranking — lower scores are more relevant. `src/index.ts` registers eight MCP tools that delegate to the store, and starts a stdio transport. `src/schemas.ts` holds Zod schemas; `src/types.ts` holds the TypeScript interfaces.
+`src/store.ts` is a `LessonStore` class wrapping a `@libsql/client` connection — remote Turso when `TURSO_DATABASE_URL` is set, a local SQLite file otherwise. The schema is one table (`lessons`) plus an FTS5 virtual table (`lessons_fts`) kept in sync via three triggers. Full-text search uses bm25 ranking — lower scores are more relevant. `src/index.ts` registers eight MCP tools that delegate to the store, and starts a stdio transport. `src/schemas.ts` holds Zod schemas; `src/types.ts` holds the TypeScript interfaces.
 
 ## Development
 
