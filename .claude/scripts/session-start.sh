@@ -14,7 +14,13 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # are picked up automatically without editing this script.
 for mcp_dir in "$REPO_ROOT/mcp-servers"/*/; do
   name=$(basename "$mcp_dir")
-  if [ ! -f "$mcp_dir/dist/index.js" ]; then
+  # Rebuild when dist/index.js is missing OR older than any source/config
+  # file. An existence-only check once kept a cached pre-migration build
+  # running (assist-memory silently wrote to the local file instead of
+  # Turso), so staleness matters as much as presence.
+  if [ ! -f "$mcp_dir/dist/index.js" ] || \
+     [ -n "$(find "$mcp_dir/src" "$mcp_dir/package.json" "$mcp_dir/package-lock.json" "$mcp_dir/tsconfig.json" \
+              -newer "$mcp_dir/dist/index.js" -print -quit 2>/dev/null)" ]; then
     echo "[session-start] Building $name MCP server..."
     (cd "$mcp_dir" && npm install --silent && npm run build --silent)
     echo "[session-start] Build complete: $mcp_dir/dist/index.js"
