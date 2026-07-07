@@ -5,7 +5,7 @@ A local MCP server that captures and curates **observations about the skills in 
 - **assist-memory** remembers *how to do the work* (reusable lessons).
 - **assist-skill** remembers *how to improve the tools that do the work* (a skill-improvement backlog).
 
-Backed by SQLite with FTS5 full-text search. Transport is stdio — it's a local server consumed by Claude Code / Claude Desktop.
+Backed by [libSQL](https://github.com/tursodatabase/libsql) with FTS5 full-text search: point it at a hosted [Turso](https://turso.tech/) database via environment variables and observations persist across every session on every machine; leave them unset and it falls back to a local SQLite file. Transport is stdio — it's a local server consumed by Claude Code / Claude Desktop.
 
 ## What's an observation
 
@@ -44,9 +44,9 @@ All inputs are validated with Zod `.strict()` schemas. Every tool carries the st
 
 ```bash
 cd mcp-servers/assist-skill
-npm install      # compiles better-sqlite3 — needs a C++ toolchain
+npm install      # @libsql/client ships prebuilt binaries — no C++ toolchain needed
 npm run build    # produces dist/index.js
-npm run smoke-test   # exercises the SQLite layer end-to-end, no MCP
+npm run smoke-test   # exercises the storage layer end-to-end, no MCP
 ```
 
 The smoke test runs against a throwaway temp DB and prints a step-by-step trace; you should see observations get captured, filtered, searched, moved through the lifecycle, and deleted.
@@ -75,11 +75,13 @@ Restart the client and the server appears in its tool list.
 
 ## Data location
 
-`~/.claude-tools/assist-skill/observations.db` (SQLite, WAL mode). Created on first run.
+**Remote (recommended):** set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in the server's environment and observations live in your Turso database, shared across all sessions. All three assist-* servers can share one Turso database — each owns its own tables. Never commit the token; `.mcp.json` is git-tracked, so credentials stay in the environment.
+
+**Local fallback:** with the variables unset, observations live in `~/.claude-tools/assist-skill/observations.db` (SQLite, WAL mode). Created on first run.
 
 ## Architecture
 
-`ObservationStore` (`src/store.ts`) wraps `better-sqlite3`. A `observations` table holds canonical data; a FTS5 virtual table `observations_fts` mirrors the searchable columns (`skill_name`, `summary`, `detail`, `trigger`, `tags`) and is kept in sync by triggers. Search ranks with bm25. Tool inputs are Zod schemas (`src/schemas.ts`), domain types live in `src/types.ts`, and `src/index.ts` registers the tools via the modern `server.registerTool()` API over stdio.
+`ObservationStore` (`src/store.ts`) wraps a `@libsql/client` connection — remote Turso when `TURSO_DATABASE_URL` is set, a local SQLite file otherwise. A `observations` table holds canonical data; a FTS5 virtual table `observations_fts` mirrors the searchable columns (`skill_name`, `summary`, `detail`, `trigger`, `tags`) and is kept in sync by triggers. Search ranks with bm25. Tool inputs are Zod schemas (`src/schemas.ts`), domain types live in `src/types.ts`, and `src/index.ts` registers the tools via the modern `server.registerTool()` API over stdio.
 
 The design intentionally mirrors `assist-memory` so the two servers stay easy to reason about together. The differences are the `kind` taxonomy and the `status` lifecycle, which make observations behave like an actionable backlog rather than a flat note store.
 

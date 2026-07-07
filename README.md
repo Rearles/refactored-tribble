@@ -9,9 +9,9 @@ This mirrors the kind of "AI toolbelt" repo many teams are building internally, 
 ```
 claude-tools/
 ├── mcp-servers/
-│   ├── assist-memory/        # Persistent lesson storage: add, search, update, delete (SQLite + FTS5)
-│   ├── assist-project/       # Project-specific fact storage: scope/key/value facts per repo with FTS5 search (SQLite + FTS5)
-│   └── assist-skill/         # Skill-improvement backlog: capture/curate observations about skills (SQLite + FTS5)
+│   ├── assist-memory/        # Persistent lesson storage: add, search, update, delete (libSQL + FTS5)
+│   ├── assist-project/       # Project-specific fact storage: scope/key/value facts per repo with FTS5 search (libSQL + FTS5)
+│   └── assist-skill/         # Skill-improvement backlog: capture/curate observations about skills (libSQL + FTS5)
 ├── skills/                   # Markdown skills that shape Claude's behavior in Claude Code
 │   ├── apply-observation/    # Apply a single backlog observation directly to its target skill
 │   ├── archive-plan/         # Mark a plan as abandoned
@@ -47,9 +47,11 @@ claude-tools/
 
 ### MCP Servers
 
-- **assist-memory** — lets Claude store, search, update, and delete reusable lessons (e.g. "when refactoring 3+ files, plan migration order first"). Backed by SQLite with FTS5 full-text search. Lives at `mcp-servers/assist-memory/`.
-- **assist-skill** — captures and curates observations about the repo's *skills* themselves: optimizations, expansions, new-skill ideas, and friction. Each observation has a `kind` and an `open → planned → done/dismissed` status lifecycle so the backlog stays actionable and uncluttered. Backed by SQLite with FTS5. Lives at `mcp-servers/assist-skill/`.
-- **assist-project** — stores project-specific facts that Claude should remember across sessions: naming conventions, schema decisions, API constraints, forbidden patterns, architectural notes. Facts are scoped to the current project (`basename(cwd())` at startup) so a single global database serves multiple repos without collision. 7 tools with `project_` prefix. Backed by SQLite with FTS5. Lives at `mcp-servers/assist-project/`.
+All three servers are backed by libSQL with FTS5 full-text search: set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` in the environment and data persists to a shared remote [Turso](https://turso.tech/) database across every session on every machine (each server owns its own tables); leave them unset and each server falls back to its own local SQLite file under `~/.claude-tools/`.
+
+- **assist-memory** — lets Claude store, search, update, and delete reusable lessons (e.g. "when refactoring 3+ files, plan migration order first"). Lives at `mcp-servers/assist-memory/`.
+- **assist-skill** — captures and curates observations about the repo's *skills* themselves: optimizations, expansions, new-skill ideas, and friction. Each observation has a `kind` and an `open → planned → done/dismissed` status lifecycle so the backlog stays actionable and uncluttered. Lives at `mcp-servers/assist-skill/`.
+- **assist-project** — stores project-specific facts that Claude should remember across sessions: naming conventions, schema decisions, API constraints, forbidden patterns, architectural notes. Facts are scoped to the current project (`basename(cwd())` at startup) so one database serves multiple repos without collision. 7 tools with `project_` prefix. Lives at `mcp-servers/assist-project/`.
 
 ### Skills — Planning lifecycle
 
@@ -112,7 +114,8 @@ Read `CLAUDE.md` next.
 
 MCP servers and skills register automatically when a session opens this repo: a
 `SessionStart` hook (`.claude/scripts/session-start.sh`) builds each server under
-`mcp-servers/`, regenerates the project-scoped `.mcp.json` from that directory, and
+`mcp-servers/` (rebuilding whenever `dist/` is missing or older than the source),
+regenerates the project-scoped `.mcp.json` from that directory, and
 symlinks every skill into `~/.claude/skills/`. The servers are auto-approved via
 `enableAllProjectMcpServers` in `.claude/settings.json`, so dropping a new server
 into `mcp-servers/` is enough — no manual MCP config. (Note: `.mcp.json` is Claude

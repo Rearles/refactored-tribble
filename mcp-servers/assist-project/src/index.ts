@@ -101,7 +101,7 @@ Returns:
     },
   },
   async (input) => {
-    const fact = store.add(input);
+    const fact = await store.add(input);
     return jsonResult(fact);
   }
 );
@@ -128,7 +128,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const fact = store.get(id);
+    const fact = await store.get(id);
     if (!fact) {
       return textResult(`No fact found with id '${id}'.`);
     }
@@ -161,8 +161,8 @@ Returns:
     },
   },
   async ({ scope, tag, limit, offset }) => {
-    const facts = store.list({ scope, tag, limit, offset });
-    const total = store.count({ scope, tag });
+    const facts = await store.list({ scope, tag, limit, offset });
+    const total = await store.count({ scope, tag });
     const hasMore = total > offset + facts.length;
     return jsonResult({
       total,
@@ -200,7 +200,7 @@ For "what facts apply to what I'm about to do", prefer project_relevant_facts.`,
     },
   },
   async ({ query, limit }) => {
-    const results = store.search(query, limit);
+    const results = await store.search(query, limit);
     return jsonResult({ query, count: results.length, facts: results });
   }
 );
@@ -230,7 +230,7 @@ After reading a fact that shaped a decision, consider calling project_add_fact o
     },
   },
   async ({ context, limit }) => {
-    const results = store.relevant(context, limit);
+    const results = await store.relevant(context, limit);
     if (results.length === 0) {
       return textResult(
         `No facts found for context: "${context}".\n\nIf you learn something project-specific during this task, consider saving it with project_add_fact.`
@@ -276,7 +276,7 @@ Returns:
       return textResult(parsed.error.issues[0]?.message ?? "Invalid update.");
     }
     const { id, ...patch } = parsed.data;
-    const updated = store.update(id, patch);
+    const updated = await store.update(id, patch);
     if (!updated) {
       return textResult(`No fact found with id '${id}'.`);
     }
@@ -306,7 +306,7 @@ Returns:
     },
   },
   async ({ id }) => {
-    const deleted = store.delete(id);
+    const deleted = await store.delete(id);
     if (!deleted) {
       return textResult(`No fact found with id '${id}'.`);
     }

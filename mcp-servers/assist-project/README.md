@@ -1,6 +1,6 @@
 # assist-project MCP server
 
-Stores and retrieves project-specific facts for the current codebase — naming conventions, schema decisions, API constraints, forbidden patterns, architectural notes. Backed by SQLite with full-text search.
+Stores and retrieves project-specific facts for the current codebase — naming conventions, schema decisions, API constraints, forbidden patterns, architectural notes. Backed by [libSQL](https://github.com/tursodatabase/libsql) with full-text search: point it at a hosted [Turso](https://turso.tech/) database via environment variables and facts persist across every session on every machine; leave them unset and it falls back to a local SQLite file.
 
 Facts are automatically scoped to the current project (derived from `basename(process.cwd())` at server startup), so a single global database serves multiple repos without collision.
 
@@ -106,7 +106,9 @@ Returns a confirmation message, or an error if the fact didn't exist.
 
 ## Database
 
-Facts are stored in a single global SQLite database:
+**Remote (recommended):** set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in the server's environment and facts live in your Turso database, shared across all sessions. All three assist-* servers can share one Turso database — each owns its own tables. Never commit the token; `.mcp.json` is git-tracked, so credentials stay in the environment.
+
+**Local fallback:** with the variables unset, facts are stored in a single global SQLite database:
 
 ```
 ~/.claude-tools/assist-project/facts.db
@@ -124,11 +126,7 @@ The database is created automatically on first use. A `project` column partition
 
 ### Requirements
 
-- Node 20+
-- A C++ build toolchain for `better-sqlite3`:
-  - macOS: `xcode-select --install`
-  - Linux: `sudo apt-get install build-essential python3`
-  - Windows: Use WSL or `npm install --global windows-build-tools`
+- Node 20+ (`@libsql/client` ships prebuilt binaries, so no C++ toolchain is needed)
 
 ### Install and build
 
