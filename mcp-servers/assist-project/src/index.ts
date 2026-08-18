@@ -28,7 +28,6 @@ import {
   UpdateFactShape,
 } from "./schemas.js";
 import { FactStore } from "./store.js";
-import type { ProjectFact, ScoredProjectFact } from "./types.js";
 
 const store = new FactStore();
 

@@ -30,7 +30,6 @@ import {
   UpdateObservationShape,
 } from "./schemas.js";
 import { ObservationStore } from "./store.js";
-import type { Observation, ScoredObservation } from "./types.js";
 
 const store = new ObservationStore();
 

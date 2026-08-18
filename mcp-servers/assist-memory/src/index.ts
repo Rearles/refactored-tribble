@@ -24,7 +24,6 @@ import {
   UpdateLessonShape,
 } from "./schemas.js";
 import { LessonStore } from "./store.js";
-import type { Lesson, ScoredLesson } from "./types.js";
 
 const store = new LessonStore();
 

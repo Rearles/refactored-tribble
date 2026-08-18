@@ -22,7 +22,7 @@ The shared-helpers refactor doesn't build: each server's `tsconfig.json` has `ro
 - [x] Update `assist-project/src/index.ts` — import from `@rearles/mcp-shared`, fix line 209 `formatFactMarkdown` → `formatMarkdown(fact, fact.key)`
 - [x] Update `assist-skill/src/index.ts` — import from `@rearles/mcp-shared`, fix line 227 `formatObservationMarkdown` → `formatMarkdown(obs, obs.summary)`
 - [x] Run `npm install` at `mcp-servers/` root **under Node 22** (`nvm use 22.22.3`) — verify `node_modules/@rearles/mcp-shared` is a symlink and `better-sqlite3` didn't get rebuilt against the wrong ABI
-- [ ] Build `shared` then all 3 servers, also under Node 22 — verify `dist/index.js` current for each
+- [x] Build `shared` then all 3 servers, also under Node 22 — verify `dist/index.js` current for each
 - [ ] Run `smoke-test` for all 3 servers (Node 22) — verify no regressions
 - [ ] Run live protocol test (`tools/list` JSON-RPC) for all 3 servers — confirm all expected tool names present
 - [ ] Verify `.mcp.json` still points at the nvm Node 22 binary and the new `dist/index.js` paths after the restructure
@@ -39,3 +39,4 @@ The shared-helpers refactor doesn't build: each server's `tsconfig.json` has `ro
 - **Node 22 pin is critical, not optional.** Per memory `assist-memory-node22-abi`: `better-sqlite3` (assist-memory's storage layer) is only ABI-compatible with Node 22 on this machine; the default Node 24 crashes it with `ERR_DLOPEN_FAILED`, and this Mac's clang is too old to rebuild against Node 24. Workspace hoisting changes install location, so the Node version at install/build time must be pinned explicitly, not left to whatever's on PATH.
 - `.mcp.json`'s Node-22-path fix was unrelated pre-existing WIP, already committed separately (`f0ace0d`) before this plan — the new "verify .mcp.json" todo just confirms the restructure didn't disturb it.
 - **Deviation found during todo 5:** `formatMarkdown`'s original signature (`entity: Record<string, unknown>`) rejects plain interfaces like `ScoredLesson` under strict TS ("index signature missing"). Fixed at the root in `shared/src/helpers.ts`: parameter is now `entityIn: object`, narrowed to `Record<string, unknown>` in one internal `as` cast. Callers pass domain types directly, unchanged from what todos 5-7 already specify.
+- **Deviation found during todo 9:** all 3 servers had a pre-existing latent `noUnusedLocals` violation — `import type { X, ScoredX } from "./types.js"` where neither type name is referenced anywhere else in the file. Masked before now by the module-resolution error (build never got far enough to hit it). Removed all 3 unused type imports; no other change.
