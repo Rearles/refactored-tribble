@@ -2,7 +2,7 @@
 title: "Restructure mcp-servers into npm workspaces, fix shared-helpers build, publish to GitHub Packages"
 type: "refactor"
 created: "2026-08-18"
-status: in-progress
+status: complete
 related: ["improve-mcp-server-assist-memory_3c7d9a1.plan.md", "improve-mcp-server-assist-project_3c7d9a2.plan.md", "improve-mcp-server-assist-skill_3c7d9a3.plan.md", "phase-1-audit-all-skills-mcp-servers_41d29a1e.plan.md"]
 ---
 
@@ -26,7 +26,7 @@ The shared-helpers refactor doesn't build: each server's `tsconfig.json` has `ro
 - [x] Run `smoke-test` for all 3 servers (Node 22) — verify no regressions
 - [x] Run live protocol test (`tools/list` JSON-RPC) for all 3 servers — confirm all expected tool names present
 - [x] Verify `.mcp.json` still points at the nvm Node 22 binary and the new `dist/index.js` paths after the restructure
-- [ ] Document GitHub Packages one-time auth in `mcp-servers/README.md`: `~/.npmrc` needs BOTH the PAT (`//npm.pkg.github.com/:_authToken=...`) AND the scope mapping (`@rearles:registry=https://npm.pkg.github.com`) — without the scope line, installs still hit the public registry and 404. Note publish order: `shared` before the 3 dependent servers.
+- [x] Document GitHub Packages one-time auth in `mcp-servers/README.md`: `~/.npmrc` needs BOTH the PAT (`//npm.pkg.github.com/:_authToken=...`) AND the scope mapping (`@rearles:registry=https://npm.pkg.github.com`) — without the scope line, installs still hit the public registry and 404. Note publish order: `shared` before the 3 dependent servers.
 
 ## Notes
 
