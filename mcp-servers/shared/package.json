@@ -1,0 +1,24 @@
+{
+  "name": "@rearles/mcp-shared",
+  "version": "0.1.0",
+  "description": "Shared helpers (textResult, jsonResult, formatMarkdown) for the assist-* MCP servers.",
+  "type": "module",
+  "main": "dist/helpers.js",
+  "types": "dist/helpers.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
