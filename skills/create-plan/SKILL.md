@@ -11,8 +11,8 @@ Produce a `.plan.md` file that breaks work into ordered, atomic todos — each s
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
-| Updated | 2026-06-01 |
+| Version | 1.3 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -153,7 +153,9 @@ Update the frontmatter `status` field as work progresses:
 
 ## Step 4 — Confirm With the User
 
-Present this summary in chat:
+**Preferred workflow: Confirm BEFORE committing**
+
+Present the plan summary and ask for confirmation before committing:
 
 ```
 Plan: .plans/<filename>
@@ -164,13 +166,37 @@ Steps: <N>
 ...
 
 Options:
-  [start]  — begin executing now
-  [adjust] — modify, add, or remove steps
+  [start]  — approve and commit plan
+  [adjust] — revise (describe changes)
 ```
 
-Wait for the user's choice before proceeding. Any affirmative response (`yes`, `proceed`, `go`, `ok`, `start`) without specifying `[adjust]` is treated as `[start]`.
+Wait for the user's choice. Any affirmative response (`yes`, `proceed`, `go`, `ok`, `start`) without specifying `[adjust]` is treated as `[start]`.
 
-Once the plan is confirmed and work is complete, the `implement-plan` and `continue-plan` skills handle assist-memory lesson capture automatically. If executing manually, consult the `using-assist-memory` skill to record durable insights after the final todo is done.
+- If `[adjust]`: ask what to revise, modify the plan in memory, and re-present the summary. Repeat until user confirms `[start]`.
+- Once `[start]` is confirmed, commit the plan file.
+
+**Fallback: Adjust after committing**
+
+If the plan is already committed and the user wants to adjust, explain:
+
+```
+Plan committed to .plans/<filename>. To revise:
+  Option A: Edit the file directly and commit with:
+    git add .plans/<filename> && git commit -m "Revise plan: <summary>"
+  Option B: Ask me to re-create the plan with different scope
+```
+
+---
+
+## Step 4b — Handoff to Execution
+
+After `[start]` confirmation and plan commit:
+
+1. Display: "Plan created: .plans/<filename>"
+2. Check the plan's `status` field:
+   - **`not-started`** → "Next: Run `continue-plan` to begin" (or user can manually execute)
+   - **`in-progress`** → "Next: Run `continue-plan` to resume from the first incomplete todo"
+3. Note: `implement-plan` and `continue-plan` handle assist-memory lesson capture automatically when all todos reach `[x]`.
 
 ---
 
