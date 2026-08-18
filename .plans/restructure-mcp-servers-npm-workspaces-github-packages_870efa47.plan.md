@@ -25,7 +25,7 @@ The shared-helpers refactor doesn't build: each server's `tsconfig.json` has `ro
 - [x] Build `shared` then all 3 servers, also under Node 22 — verify `dist/index.js` current for each
 - [x] Run `smoke-test` for all 3 servers (Node 22) — verify no regressions
 - [x] Run live protocol test (`tools/list` JSON-RPC) for all 3 servers — confirm all expected tool names present
-- [ ] Verify `.mcp.json` still points at the nvm Node 22 binary and the new `dist/index.js` paths after the restructure
+- [x] Verify `.mcp.json` still points at the nvm Node 22 binary and the new `dist/index.js` paths after the restructure
 - [ ] Document GitHub Packages one-time auth in `mcp-servers/README.md`: `~/.npmrc` needs BOTH the PAT (`//npm.pkg.github.com/:_authToken=...`) AND the scope mapping (`@rearles:registry=https://npm.pkg.github.com`) — without the scope line, installs still hit the public registry and 404. Note publish order: `shared` before the 3 dependent servers.
 
 ## Notes
