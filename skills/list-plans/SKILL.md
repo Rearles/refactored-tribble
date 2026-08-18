@@ -1,6 +1,6 @@
 ---
 name: list-plans
-description: Display a formatted status dashboard of all plans in .plans/. Shows each plan's status, progress (todos done/total), title, and created date. Use when you want an overview of all active, pending, or completed plans without opening each file individually.
+description: Display a formatted status dashboard of all plans in .plans/. Shows each plan's status, progress (todos done/total), title, and created date. Use when the user asks to "list plans", "show plans", "plan status", "view all plans", "what plans are active", or wants an overview of all active, pending, or completed plans without opening each file individually.
 ---
 
 # List Plans
@@ -11,8 +11,8 @@ Show a compact dashboard of every `.plan.md` file in `.plans/`, sorted by status
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-05-29 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -53,14 +53,16 @@ Truncate titles to 45 characters with `…` if longer.
 
 ## Step 3 — Optional Filter
 
-If the user passes an argument (e.g. `list-plans active`), apply the filter:
+If the user's message contains one of the keywords below, parse it and apply the filter. Otherwise, display all plans:
 
-| Argument | Shows |
+| Keyword | Shows |
 |---|---|
-| `active` | `in-progress` and `not-started` only |
-| `complete` | `complete` only |
-| `abandoned` | `abandoned` and `on-hold` only |
-| *(none)* | All plans |
+| `active` or `in-progress` or `pending` | `in-progress` and `not-started` plans only |
+| `complete` or `done` or `finished` | `complete` plans only |
+| `abandoned` or `on-hold` or `deferred` | `abandoned` and `on-hold` plans only |
+| *(none of the above)* | All plans |
+
+**Parsing:** Search the user's message for these keywords (case-insensitive) and apply the matching filter. Example: user message "show me my active plans" → parse `active` → display in-progress + not-started only.
 
 ---
 
