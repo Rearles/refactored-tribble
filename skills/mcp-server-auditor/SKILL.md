@@ -11,8 +11,8 @@ Review every MCP server in `mcp-servers/` against a twelve-point quality checkli
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -56,6 +56,9 @@ node scripts/mcp-call.mjs assist-skill skill_relevant_observations '{"skill_name
    - `package.json` (required)
    - `tsconfig.json` (required)
    - `README.md` (if present)
+
+   After batch-reading, verify that all required files exist. If any required file is missing, flag it as a **critical issue**: "Server `<name>` is missing `<filename>` — skipping this server." Do not attempt to audit incomplete servers.
+
 3. Sort audit order alphabetically.
 4. Present the audit plan and wait for confirmation:
 
@@ -94,7 +97,7 @@ For each server in the confirmed order, re-read the same files listed in Step 2 
 | **Smoke test** | Does `src/smoke-test.ts` exist? Does it exercise all tools, not just a subset? |
 | **Build health** | Does `dist/index.js` exist and appear current? Does `package.json` have correct `type: "module"`, `build` script, and Node 20+ target in tsconfig? |
 | **README** | Does `README.md` exist and document: what the server does, all tools with parameters, setup steps, and the DB location (if applicable)? |
-| **Live protocol** | Can the server respond to a `tools/list` JSON-RPC call? Run: `echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' \| timeout 5 node dist/index.js 2>/dev/null` |
+| **Live protocol** | Can the server respond to a `tools/list` JSON-RPC call? Run: `echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' \| timeout 5 node dist/index.js 2>/dev/null`. Verify: (1) output is valid JSON, (2) `result.tools` array exists and is non-empty, (3) all expected tool names appear in the array. No output, timeout, or invalid JSON = **server failed the protocol test**. |
 | **Redundancy / dead code** | Are there unused imports, unreachable code paths, or tools that duplicate functionality already handled by another tool? |
 
 Produce a prioritized list of findings — most impactful first. Each finding must be:
