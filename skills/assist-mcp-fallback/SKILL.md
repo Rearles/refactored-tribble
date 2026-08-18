@@ -11,8 +11,8 @@ Reach the local `assist-memory` and `assist-skill` MCP servers from the command 
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-06-01 |
+| Version | 1.2 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -81,6 +81,18 @@ The store is the **same SQLite database** the native tools use (`~/.claude-tools
 ## Step 3 — Capture Skill Observations (using-assist-skill)
 
 Separately from any lesson about the work, ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it: search first (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`.
+
+---
+
+## Step 4 — Capture Lessons (using-assist-memory)
+
+If wrapper usage surfaced a reusable pattern or limitation (e.g., batch mode behavior with server crashes, optimal call counts, timeout tuning), record it:
+
+1. `memory_search_lessons({ query: "<3-5 words from the pattern>" })` — search first to dedup
+2. Existing match → `memory_update_lesson` (preferred)
+3. Nothing similar → `memory_add_lesson`
+
+Most sessions produce nothing worth saving — restraint is expected.
 
 ---
 
