@@ -11,8 +11,8 @@ Start a new feature branch from a freshly-pulled copy of the repository's defaul
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-06-01 |
+| Version | 1.2 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -72,7 +72,19 @@ git rev-parse --verify --quiet "<name>"          # non-empty ⇒ exists locally
 git ls-remote --heads origin "<name>"            # non-empty ⇒ exists on origin
 ```
 
-If it already exists, stop and ask whether to reuse/check out the existing branch instead of creating a duplicate.
+If the branch already exists locally or on origin, offer two options:
+
+```
+Branch '<name>' already exists. Reuse it?
+  [checkout] → git checkout <name>, then sync with origin if it exists remotely
+  [new-name] → cancel and choose a different branch name
+```
+
+If the user chooses `checkout`, run:
+```bash
+git checkout "<name>"
+git pull --ff-only origin "<name>" 2>/dev/null || true  # sync if it exists on origin; ignore if not
+```
 
 ---
 
@@ -86,7 +98,20 @@ git pull --ff-only origin "$DEFAULT"   # bring local default up to date with ori
 git checkout -b "<name>"               # new branch starts from the freshly-pulled default
 ```
 
-Using `--ff-only` keeps the pull honest: if local `$DEFAULT` has diverged from origin (it shouldn't, for a branch you only ever pull), the pull fails loudly instead of creating a merge commit — surface that rather than forcing it.
+Using `--ff-only` keeps the pull honest: if local `$DEFAULT` has diverged from origin (it shouldn't, for a branch you only ever pull), the pull fails loudly instead of creating a merge commit.
+
+**If the pull fails** with `fatal: Not possible to fast-forward, aborting`, the local `$DEFAULT` has diverged from `origin/$DEFAULT`. Stop and report:
+
+```
+The default branch has diverged from origin. Options to resolve:
+  [reset]  → git reset --hard origin/$DEFAULT (discards local commits on default — use only if certain)
+  [rebase] → git rebase origin/$DEFAULT (replays local commits — safer, preserves history)
+  [abort]  → cancel and manually resolve the divergence
+
+Choose how to proceed:
+```
+
+Once resolved, retry `git pull --ff-only`, then proceed with creating the new branch.
 
 Confirm the result and report it to the user:
 
