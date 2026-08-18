@@ -11,7 +11,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-import { textResult, jsonResult, formatMarkdown } from "../shared/helpers.js";
+import { textResult, jsonResult, formatMarkdown } from "@rearles/mcp-shared";
 import {
   AddLessonSchema,
   DeleteLessonSchema,
@@ -34,7 +34,7 @@ const server = new McpServer({
 });
 
 // --- Helpers ----------------------------------------------------------------
-// textResult, jsonResult, and formatMarkdown are imported from shared/helpers.js
+// textResult, jsonResult, and formatMarkdown are imported from @rearles/mcp-shared
 
 // --- Tool: memory_add_lesson ------------------------------------------------
 
@@ -202,7 +202,7 @@ After applying a lesson, call memory_record_used with its id so we can track whi
     const md = [
       `Found ${results.length} relevant lesson(s) for: "${task_description}"`,
       "",
-      ...results.map(formatLessonMarkdown),
+      ...results.map((lesson) => formatMarkdown(lesson, lesson.title)),
     ].join("\n\n");
     return textResult(md);
   }

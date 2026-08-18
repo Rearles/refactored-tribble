@@ -32,10 +32,13 @@ export function jsonResult<T>(
  * The entity must have these fields: title|summary, id, tags, updated_at, content|value|detail
  * Optional: score, applies_when|context|trigger, times_referenced|status|kind|skill_name
  */
-export function formatMarkdown(
-  entity: Record<string, unknown>,
-  heading: string
-): string {
+export function formatMarkdown(entityIn: object, heading: string): string {
+  // `object` (not `Record<string, unknown>`) at the boundary so callers can
+  // pass real domain interfaces (Lesson, ProjectFact, Observation, ...)
+  // directly — TS's structural typing requires an explicit index signature
+  // to assign an interface to Record<string, unknown>, which none of those
+  // types declare. Narrow once, here, rather than casting at every call site.
+  const entity = entityIn as Record<string, unknown>;
   const tags = (entity.tags as string[])?.length > 0
     ? (entity.tags as string[]).join(", ")
     : "(none)";
