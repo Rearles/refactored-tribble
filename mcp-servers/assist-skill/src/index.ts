@@ -16,7 +16,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-import { textResult, jsonResult, formatMarkdown } from "../shared/helpers.js";
+import { textResult, jsonResult, formatMarkdown } from "@rearles/mcp-shared";
 import {
   CaptureObservationSchema,
   DeleteObservationSchema,
@@ -40,7 +40,7 @@ const server = new McpServer({
 });
 
 // --- Helpers ----------------------------------------------------------------
-// textResult, jsonResult, and formatMarkdown are imported from shared/helpers.js
+// textResult, jsonResult, and formatMarkdown are imported from @rearles/mcp-shared
 
 // --- Tool: skill_capture_observation ----------------------------------------
 
@@ -224,7 +224,7 @@ After an observation informs a change, call skill_record_used with its id, and s
     const md = [
       `Found ${results.length} observation(s) for skill "${skill_name}"`,
       "",
-      ...results.map(formatObservationMarkdown),
+      ...results.map((obs) => formatMarkdown(obs, obs.summary)),
     ].join("\n\n");
     return textResult(md);
   }
