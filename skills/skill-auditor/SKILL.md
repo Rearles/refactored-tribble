@@ -11,8 +11,8 @@ Review every skill in `skills/` against a quality checklist, surface findings on
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -48,7 +48,7 @@ node scripts/mcp-call.mjs assist-skill skill_relevant_observations '{"skill_name
 
 1. List every subdirectory under `skills/` — each is one skill.
 2. Read the `SKILL.md` for every skill upfront (batch the reads).
-3. Sort the audit order: **alphabetical, with `skill-auditor` placed last** so the skill audits itself at the end.
+3. Sort the audit order: **alphabetical, with `skill-auditor` placed last** so the skill audits itself at the end (after reviewing all other skills, skill-auditor can then apply the quality checklist to itself with full context).
 4. Present the audit plan and wait for confirmation:
 
 ```

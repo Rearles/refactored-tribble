@@ -11,8 +11,8 @@ Scaffold a new skill under `skills/<name>/` with a conventions-compliant `SKILL.
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-06-01 |
+| Version | 1.2 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -37,6 +37,7 @@ Then resolve these questions about the skill being created. Read 1–2 existing 
 - **Trigger:** When should Claude invoke it? (the phrases/intent that activate it)
 - **Steps:** What is the ordered procedure the skill runs?
 - **assist-memory:** Does it read and/or write lessons? (most task skills query `memory_relevant_lessons` at the start)
+- **assist-skill integration:** Does the skill capture observations at the end? (most task skills should have a closing `using-assist-skill` step)
 - **Outputs:** What artifacts does it produce (files, commits, edits)?
 
 If the user gave only a name and description, **ask 1–3 targeted questions** to pin down the trigger, the steps, and the outputs before writing. One round of questions upfront beats a vague, unusable skill.

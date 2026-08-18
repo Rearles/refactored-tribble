@@ -9,8 +9,8 @@ description: Consults the assist-memory MCP server for relevant lessons before s
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
-| Updated | 2026-06-01 |
+| Version | 1.3 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -50,7 +50,7 @@ Skip it for trivial one-shots (a single-line edit, a factual lookup, casual chat
 - When a lesson actually changes what you do, call `memory_record_used({ id })`. This is how we learn which lessons pay rent and which are dead weight.
 - If `memory_relevant_lessons` returns nothing: proceed as normal. Note the absence in your reasoning and continue — do not halt or ask the user. An empty result is expected on a fresh install or for tasks the system hasn't seen before.
 - If a lesson is now wrong or clearly outdated, don't ignore it — update or delete it (see Part 2). A stale lesson left in place corrupts future retrievals.
-- If a lesson recommends approach X but the current codebase consistently uses approach Y: treat Y as ground truth. Update the lesson to reflect current reality rather than following outdated advice.
+- If a lesson recommends approach X but the current codebase consistently uses approach Y: treat Y as ground truth. Update the lesson to reflect current reality rather than following outdated advice. When updating lessons, scan for time-sensitive claims (API versions, deprecated commands, removed code) and update or remove them to keep lessons durable.
 
 ---
 

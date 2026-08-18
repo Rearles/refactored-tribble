@@ -11,8 +11,8 @@ Walk through open skill observations and apply a disposition to each so the assi
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -70,10 +70,11 @@ For each observation, present:
 Trigger: <trigger>
 Detail:  <detail (first 200 chars, truncated with … if longer)>
 
-Action: [planned] [dismiss] [update] [delete] [skip]
+Action: [planned] [dismiss] [update] [delete] [full] [skip]
 ```
 
-Wait for a response before moving to the next observation.
+- **[full]** (if detail was truncated) — show the complete detail before deciding
+- Wait for a response before moving to the next observation.
 
 - **planned** — `skill_set_status({ id, status: "planned" })`; move on
 - **dismiss** — ask "Reason? (optional)"; `skill_set_status({ id, status: "dismissed", note: "<reason>" })`; move on

@@ -9,8 +9,8 @@ description: Consults the assist-skill MCP server for the backlog of observation
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-06-01 |
+| Version | 1.2 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -74,10 +74,10 @@ If any answer is no, **don't capture.** Silent restraint is correct and expected
 
 | kind | Use when… |
 |------|-----------|
-| `optimization` | An existing skill could be faster, leaner, or cheaper (fewer steps/tokens). |
+| `optimization` | An existing skill could be faster, leaner, or cheaper (fewer steps/tokens). The skill works as designed but could be more efficient. |
 | `expansion` | An existing skill should broaden its scope to cover a case it currently misses. |
 | `new_skill` | Current usage sparked an idea for a brand-new skill. Put the proposed name in `skill_name`. |
-| `friction_bug` | Something went wrong, was confusing, or felt clunky while using a skill. |
+| `friction_bug` | Something went wrong, was confusing, or felt clunky while using a skill — the skill's behavior caused friction or a mistake. |
 | `other` | Genuinely doesn't fit above — use sparingly. |
 
 ### Dedup discipline (this is what keeps the backlog robust)

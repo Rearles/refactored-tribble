@@ -11,8 +11,8 @@ Audit a plan for correctness, completeness, and scope fit before execution begin
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-06-01 |
+| Version | 1.2 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -22,7 +22,7 @@ Versioning: increment the minor version for additive changes; increment the majo
 
 1. If the user names a specific plan or slug, use it directly.
 2. Otherwise list `not-started` and `in-progress` plans and ask which to review.
-3. Read the full plan file.
+3. Read the full plan file. If the plan doesn't exist or its frontmatter is malformed YAML, stop with a clear error: "Plan `.plans/<filename>` not found or invalid YAML frontmatter — cannot proceed."
 
 ---
 

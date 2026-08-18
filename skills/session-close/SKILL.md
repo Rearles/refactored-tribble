@@ -11,8 +11,8 @@ Run a closing checklist to end a session cleanly — uncommitted work surfaced, 
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -34,7 +34,7 @@ Uncommitted changes:
 Commit them now? [yes / skip]
 ```
 
-On **yes**: ask for a commit message, stage the listed files, commit. On **skip**: note them in the session summary.
+On **yes**: ask for a commit message, stage the listed files, commit. If `git add` or `git commit` fails, report the error message and ask: "Proceed without committing? (yes / abort)" On **skip**: note them in the session summary.
 
 ---
 

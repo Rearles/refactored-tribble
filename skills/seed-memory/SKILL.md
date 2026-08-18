@@ -11,8 +11,8 @@ Walk through starter lesson categories to build an initial assist-memory store t
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-06-01 |
+| Version | 1.2 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -45,7 +45,9 @@ don't apply to your work.
 For each category below, present the category name and a model example, then ask:
 "Do you have a similar insight for your work? If yes, describe it. If no, skip."
 
-Write approved lessons using `memory_add_lesson`. Use the user's description as the `content`; infer `applies_when` and `tags` from context; ask the user to confirm before saving.
+Write approved lessons using `memory_add_lesson`. Use the user's description as the `content`; infer `applies_when` and `tags` from context.
+
+**Quality gate:** Before adding, validate against the lesson bar: "Does this lesson meet all three criteria — Reusable (helps a different future task), Non-obvious (saves real trial-and-error), Durable (will be true next month)? If unsure, refine it or skip." Ask the user to confirm before saving.
 
 ### Category 1: Workflow and Task Sequencing
 

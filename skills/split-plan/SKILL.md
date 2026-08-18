@@ -11,8 +11,8 @@ Turn one oversized plan into two focused, linked plans at a natural boundary.
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
-| Updated | 2026-06-01 |
+| Version | 1.2 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -69,11 +69,12 @@ Ask the user to confirm or adjust both titles before generating slugs.
 
 ## Step 5 — Generate Plan Files
 
-1. Generate slugs and hashes for Part A and Part B:
+1. Generate slugs and hashes for Part A and Part B using separate commands to ensure uniqueness:
    ```bash
-   echo "$(date +%s)$$A" | shasum -a 256 | cut -c1-8
-   echo "$(date +%s)$$B" | shasum -a 256 | cut -c1-8
+   HASH_A=$(echo "$(date +%s)$$A" | shasum -a 256 | cut -c1-8)
+   HASH_B=$(echo "$(date +%s)$$B" | shasum -a 256 | cut -c1-8)
    ```
+   This ensures each part gets a distinct hash even if split is run in quick succession.
 2. Create `.plans/<slug-a>_<hash-a>.plan.md` with:
    - todos 1 through split-point from the original
    - `related:` pointing to Part B and the original
