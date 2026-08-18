@@ -11,14 +11,24 @@ Check a PR for readiness, merge it, and clean up.
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
 ---
 
-## Step 1 — Gather Context
+## Step 1 — Gather Context & Verify Tools
+
+Verify `gh` CLI is installed and authenticated:
+
+```bash
+gh auth status
+```
+
+If `gh` is not available or not authenticated, stop and report: "gh CLI is required and must be authenticated. Install it or run `gh auth login`, then try again."
+
+Then query assist-memory for relevant lessons:
 
 ```
 memory_relevant_lessons({
@@ -118,11 +128,16 @@ gh pr merge <number> --<squash|merge|rebase> --delete-branch
    git checkout <defaultBranch>
    git pull --ff-only origin <defaultBranch>
    ```
-3. If a local branch matching `headRefName` exists, delete it:
+3. **Delete the local feature branch** (if it exists):
    ```bash
    git branch -d <headRefName>
    ```
-   Use `-D` only if `-d` fails and the user confirms the branch is fully merged.
+   This safely deletes the branch only if it's fully merged. If the command fails with "branch not fully merged", it means unmerged commits exist on the branch.
+
+   If the user confirms the branch is fully merged elsewhere (e.g., via the remote squash/merge) and wants to delete anyway:
+   ```bash
+   git branch -D <headRefName>  # Force delete — proceed only if certain the branch is safe to discard
+   ```
 4. Report:
    ```
    Merged:  PR #<N> — <title>
