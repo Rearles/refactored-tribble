@@ -14,9 +14,9 @@ Conduct comprehensive quality audits of 24 skills and 3 MCP servers using skill-
 
 ## Todos
 
-- [ ] Run skill-auditor; audit apply-observation through using-assist-skill sequentially
-- [ ] Review and approve/reject apply-observation findings; create improvement plan if approved
-- [ ] Implement apply-observation improvements; commit changes
+- [x] Run skill-auditor; audit apply-observation through using-assist-skill sequentially
+- [x] Review and approve/reject apply-observation findings; create improvement plan if approved
+- [x] Implement apply-observation improvements; commit changes
 - [ ] Review and approve/reject archive-plan findings; create improvement plan if approved
 - [ ] Implement archive-plan improvements; commit changes
 - [ ] Review and approve/reject assist-mcp-fallback findings; create improvement plan if approved
