@@ -17,8 +17,8 @@ The three stores work together and must stay in sync:
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
-| Updated | 2026-06-02 |
+| Version | 1.3 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new question-bank prompts, guidance); increment the major version for breaking changes (changed section framework, file layout, or handoff contract).
 
@@ -77,6 +77,18 @@ The skill tracks plan progress in `assist-project` so any session can resume cle
 2. **Consult assist-project** for state: run the resume query above to recover `tracker` + `current`, and `project_relevant_facts` for any design facts in the area you're about to touch.
 3. If the assist tools aren't connected natively, route both through the `assist-mcp-fallback` wrapper (from the build-repo root). If that's unavailable too, say so and continue with the doc alone.
 
+Before proceeding, **validate the working directory.** The assist-project wrapper partitions facts by repo basename, so it must be invoked from the build-repo root:
+
+```bash
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ $? -ne 0 ] || [ "$PWD" != "$REPO_ROOT" ]; then
+  report: "Must be in the build-repo root to invoke assist-project tools. Current: $PWD"
+  stop
+fi
+```
+
+If the user is in a subdirectory, guide them to `cd "$REPO_ROOT"` first. This ensures facts partition correctly and future sessions resume from the right tracker.
+
 Then, for a brand-new design, establish the seed (capture verbatim into §1.1): the seed idea, the build repo + working branch, any existing material to resume from, the maturity (fuzzy vs. concrete), and ambition/constraints (but **tech stays open until §14**). Ask only what's missing. Record durable constraints as `assist-project` facts.
 
 For a resumed design, summarize where we are from `tracker`/`current` and pick up at the active section.
@@ -116,7 +128,17 @@ The §1.2 design pillars become the **filter** for everything after: any mechani
 
 ## Step 4 — Consistency & Vision Pass
 
-Sweep the whole document and fix or flag: **pillar alignment** (every major element traces to a §1.2 pillar — list orphans), **loop integrity** (the §2 mechanics actually produce the core loop), **scope reality** (feature set fits ambition/constraints, against §15), **contradictions** (tone/audience/session-length/platform agree), and **gaps** (anything a developer would immediately need). Resolve with the user, update the doc, bump the header version/date, and reconcile `assist-project` facts with what changed.
+Sweep the whole document and fix or flag four categories of issues. For each, present concrete examples so the user knows what to look for:
+
+1. **Pillar alignment** — every major element (mechanic, enemy, level theme, UI feature) should map to at least one §1.2 pillar. Example: "The boss on screen 3 has a gimmick that doesn't serve reflexes or the story pillar — cut it or add it to a pillar."
+
+2. **Loop integrity** — trace the §2 core mechanic through a full play session; can the core loop actually happen? Example: "Core loop is 'dodge and counter,' but §9 lists no counter ability — add it or reframe the loop."
+
+3. **Scope reality** — does the feature set fit the ambition and constraints against §15 (schedule, team, tech)? Example: "15 unique bosses are planned but the build schedule is 6 weeks and the team is 2 people — cut to 3–5 or extend the timeline."
+
+4. **Contradictions** — tone, audience, session-length, and platform should cohere. Example: "Target audience is age 8–12, but difficulty philosophy says 'no mercy' and expects death loops — misaligned."
+
+Also surface **gaps** — anything a developer would immediately need. Resolve each finding with the user, update the doc, bump the header version/date, and reconcile `assist-project` facts with what changed.
 
 ---
 
