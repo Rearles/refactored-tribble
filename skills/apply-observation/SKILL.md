@@ -11,8 +11,8 @@ Apply one backlog observation to a skill's SKILL.md and close the loop.
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes.
 
@@ -39,7 +39,7 @@ If the user provides an observation ID, fetch it: `skill_get_observation({ id })
 
 Otherwise ask: "Which skill? (name or [list])"
 
-- **skill name** → `skill_list_observations({ skill_name: "<name>", status: "open" })` plus `{ status: "planned" }`, display each with ID, kind, and summary. Ask which to apply.
+- **skill name** → first, validate that the skill exists by checking `skills/<skill_name>/SKILL.md`. If not found, display: "Skill '<name>' not found. Available skills: [list]" and re-ask. If found, proceed to `skill_list_observations({ skill_name: "<name>", status: "open" })` plus `{ status: "planned" }`, display each with ID, kind, and summary. Ask which to apply.
 - **list** → show all skills that have open/planned observations and their counts (use `skill_search_observations` or `skill_list_observations` without skill_name filter), then ask for a skill name.
 
 Confirm before proceeding:
@@ -57,7 +57,7 @@ Proceed? [yes / cancel]
 
 ## Step 3 — Read the Target Skill
 
-Read `skills/<skill_name>/SKILL.md`. If the file doesn't exist, stop and report — do not create a new skill via this path (use `skill-creator` instead).
+Read `skills/<skill_name>/SKILL.md` (existence already validated in Step 2).
 
 ---
 
@@ -94,9 +94,21 @@ Ask whether **this skill itself** surfaced something worth improving — a missi
 
 ---
 
+## Step 7 — Capture Lessons (using-assist-memory)
+
+If the observation application surfaced a reusable insight about editing SKILL.md files or applying changes from skill backlog items, record it via using-assist-memory:
+
+1. `memory_search_lessons({ query: "<3-5 words from the insight>" })` — search first to dedup
+2. Existing match → `memory_update_lesson` (preferred)
+3. Nothing similar → `memory_add_lesson`
+
+Most applications produce nothing worth saving — restraint is expected.
+
+---
+
 ## Guidelines
 
-- Scope is exactly one observation per run — if the user wants to apply several, run the skill once per observation or use `triage-observations` + `implement-plan` for batches
+- Scope is exactly one observation per run. For multiple observations: run apply-observation once per observation (simplest), or use `triage-observations` + `implement-plan` for cross-skill observations or complex prioritization.
 - Only act on `open` or `planned` observations — never re-apply `done` or `dismissed` ones
 - If the change is large enough to benefit from a plan (touches multiple files, or restructures core steps), redirect to `skill-auditor` + `create-plan` + `implement-plan` instead
 - If the target SKILL.md needs context from other skills, read them in Step 3 before editing
