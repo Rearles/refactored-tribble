@@ -17,7 +17,7 @@ The shared-helpers refactor doesn't build: each server's `tsconfig.json` has `ro
 - [x] Map `shared/helpers.ts` importers — `grep -rl "shared/helpers" mcp-servers/*/src` confirms only 3 consumers
 - [x] Move `shared/helpers.ts` → `shared/src/helpers.ts`; add `shared/package.json` (name `@rearles/mcp-shared`, `main`/`types` → `dist/`, `build` script, `publishConfig.registry` → `https://npm.pkg.github.com`) and `shared/tsconfig.json`
 - [x] Create `mcp-servers/package.json` workspace root — `workspaces: ["shared","assist-memory","assist-project","assist-skill"]`; `build` script runs `shared` first, then the 3 servers sequentially (not `--workspaces` parallel — order isn't guaranteed)
-- [ ] Add `@rearles/mcp-shared` dependency + `publishConfig.registry` (`https://npm.pkg.github.com`) to all 3 servers' `package.json`
+- [x] Add `@rearles/mcp-shared` dependency + `publishConfig.registry` (`https://npm.pkg.github.com`) to all 3 servers' `package.json`
 - [ ] Update `assist-memory/src/index.ts` — import from `@rearles/mcp-shared`, fix line 205 `formatLessonMarkdown` → `formatMarkdown(lesson, lesson.title)`
 - [ ] Update `assist-project/src/index.ts` — import from `@rearles/mcp-shared`, fix line 209 `formatFactMarkdown` → `formatMarkdown(fact, fact.key)`
 - [ ] Update `assist-skill/src/index.ts` — import from `@rearles/mcp-shared`, fix line 227 `formatObservationMarkdown` → `formatMarkdown(obs, obs.summary)`

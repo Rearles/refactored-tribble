@@ -17,8 +17,12 @@
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.6.1",
+    "@rearles/mcp-shared": "^0.1.0",
     "better-sqlite3": "^11.5.0",
     "zod": "^3.23.8"
   },
