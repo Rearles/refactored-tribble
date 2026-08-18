@@ -11,8 +11,8 @@ Load a not-started `.plan.md` and execute its todos in order, keeping the file i
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
-| Updated | 2026-06-01 |
+| Version | 1.3 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -25,6 +25,12 @@ Versioning: increment the minor version for additive changes (new steps, new gui
    - Exactly one → open it automatically
    - Multiple → list them and ask the user which to start
 3. Read the full plan file before proceeding.
+4. **Check plan status:** If the plan's frontmatter `status` is `in-progress` or `complete`, stop:
+   ```
+   Plan .plans/<filename> is already <status>.
+   To resume an in-progress plan, use the continue-plan skill.
+   To restart a complete plan, change its status to "not-started" and try again.
+   ```
 
 > To resume an **in-progress** plan, use the `continue-plan` skill instead.
 
@@ -84,8 +90,17 @@ Work through each `[ ]` todo in order:
 
 1. Flip checkbox to `[~]`, update frontmatter `status` to `in-progress`, save the file
 2. Execute only what the todo specifies — do not touch files or symbols outside its scope
-3. Flip to `[x]` when done; flip to `[!]` if blocked (add a brief inline note on the same line)
-4. Commit after each completed todo using the todo text as the commit message subject (truncate to 72 chars if needed; include the full text in the commit body)
+3. **If tests exist, run them now before committing.** If any test fails, stop and explain which tests broke and why (show the failure output). Ask the user how they want to proceed:
+   ```
+   Tests are failing:
+   [failures shown here]
+   
+   How would you like to fix this?
+   [explain / fix-code / revert-todo / adjust-plan]
+   ```
+   Do not commit until tests pass.
+4. Flip to `[x]` when done and tests pass; flip to `[!]` if blocked (add a brief inline note on the same line)
+5. Commit after each completed todo using the todo text as the commit message subject (truncate to 72 chars if needed; include the full text in the commit body)
 5. After each commit, display the current plan status:
    ```
    Plan: .plans/<filename>
