@@ -13,8 +13,8 @@ Review the assist-* MCP data stores and prune low-quality or redundant entries t
 
 | Field | Value |
 |---|---|
-| Version | 2.0 |
-| Updated | 2026-06-03 |
+| Version | 2.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes; increment the major version for breaking changes. (2.0: generalized from a single-store lesson audit to a multi-store, registry-driven audit.)
 
@@ -101,6 +101,14 @@ Review them for stale content? (y/n)
 
 If yes, show each in the `[AGED]` review format from Phase A (keep / update / delete via the store's tools). Focus on time-sensitive content (version numbers, API names, deprecated patterns, renamed files).
 
+If no, report the deferred count:
+
+```
+Deferred: N <entity>s haven't been updated in 90+ days. Re-run this skill to review them.
+```
+
+Then proceed to Phase C.
+
 ---
 
 ## Step 4 — Phase C: Near-Duplicates
@@ -118,9 +126,11 @@ Identify pairs whose dedup-key fields or content are highly similar. For each su
 ```
 [POSSIBLE DUPLICATE] (<store>)
 A: <label A> (id: <id>)
-   <dedup key A>
+   Key: <dedup key A>
+   Preview: <first 60 chars of content/detail>
 B: <label B> (id: <id>)
-   <dedup key B>
+   Key: <dedup key B>
+   Preview: <first 60 chars of content/detail>
 
 Action: [merge into A] [merge into B] [keep both] [delete A] [delete B]
 ```
@@ -158,6 +168,20 @@ Totals: <before> → <after>
 ## Step 7 — Capture Skill Observations (using-assist-skill)
 
 Separately from any lesson about the *work*, ask whether **this skill itself** surfaced something worth improving — a missing case, friction, or an optimization. If it clears the `using-assist-skill` bar (about the skill not the task, actionable, durable), record it through that skill's capture procedure: search the backlog first to dedup (`skill_search_observations`), then prefer `skill_update_observation` over `skill_capture_observation`. Most runs surface nothing — that restraint is expected.
+
+---
+
+## Step 8 — Capture Lessons (using-assist-memory)
+
+If the audit surfaced a reusable insight about store health, pruning patterns, or duplication signatures, record it:
+
+1. `memory_search_lessons({ query: "<3-5 words from the insight>" })` — search first to dedup
+2. Existing match → `memory_update_lesson` (preferred)
+3. Nothing similar → `memory_add_lesson`
+
+Example insights: "lessons older than 90 days rarely referenced", "facts with identical scope+key are stale", "observations with summary <40 chars often lack specificity".
+
+Most audits produce nothing worth saving — restraint is expected.
 
 ---
 
