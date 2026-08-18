@@ -11,8 +11,8 @@ Scaffold a world-class MCP server under `mcp-servers/<name>/` — from structure
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
-| Updated | 2026-06-02 |
+| Version | 1.1 |
+| Updated | 2026-08-18 |
 
 Versioning: increment the minor version for additive changes (new steps, new guidance); increment the major version for breaking changes (removed steps, renamed fields, changed required behaviour).
 
@@ -54,9 +54,9 @@ Ask these five questions in one message. Explain that the answers to questions 3
 > **2. Purpose:** One or two sentences — what problem does this server solve? What does Claude do with it?
 >
 > **3. Persistence type:** Which best describes the server?
-> - **A — Persistent (SQLite):** manages data Claude stores and retrieves locally (lessons, notes, tasks, bookmarks…)
-> - **B — Non-persistent (API wrapper):** wraps an external service with no local database (GitHub, Slack, web search…)
-> - **C — Hybrid:** SQLite cache or index over an external data source
+> - **A — Persistent (SQLite):** manages data Claude stores and retrieves locally (lessons, notes, tasks, bookmarks…). Example: `assist-memory` stores lessons in SQLite with FTS5 search.
+> - **B — Non-persistent (API wrapper):** wraps an external service with no local database (GitHub, Slack, web search…). Example: a GitHub API wrapper that translates MCP calls to `gh` commands or uses the GitHub REST API.
+> - **C — Hybrid:** SQLite cache or index over an external data source. Example: cache GitHub issues locally for fast search, sync on refresh from the GitHub API.
 >
 > **4. Entities (A and C only):** What are the core entities? List each with a one-sentence description. Example: `Lesson` — a reusable coding insight; `Tag` — a label for grouping.
 >
@@ -93,6 +93,10 @@ Ask these six questions in one message:
 > - Change lifecycle status (e.g., open → planned → done → dismissed, like `skill_set_status`)
 >
 > **2. List filters:** What fields should `list` support filtering by? Example: by tag, by status, by kind.
+>
+> **2.5 Pagination:** For the `list` operation, what are your preferences?
+> - Default page size (suggestions: 10, 20, 50)?
+> - Cursor-based pagination (more stable for evolving data) or offset-based (simpler)?
 >
 > **3. FTS fields:** Which fields should be full-text searchable? FTS5 covers all listed fields together in one MATCH query. Example: `title`, `content`, `applies_when`, `tags`.
 >
