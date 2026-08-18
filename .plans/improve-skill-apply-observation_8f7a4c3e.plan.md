@@ -2,7 +2,7 @@
 title: "Improve skill: apply-observation"
 type: refactor
 created: 2026-08-18
-status: not-started
+status: complete
 related: ["phase-1-audit-all-skills-mcp-servers_41d29a1e.plan.md"]
 ---
 
@@ -14,12 +14,12 @@ Apply three audit findings to apply-observation: add assist-memory lesson captur
 
 ## Todos
 
-- [ ] Add Step 7 (Lesson Capture) after Step 6 in `skills/apply-observation/SKILL.md`
-- [ ] Move skill existence validation logic from Step 3 to Step 2
-- [ ] Update Step 3 description (remove validation reference)
-- [ ] Clarify Guidelines: explain when to use apply-observation vs triage-observations
-- [ ] Increment version in Metadata from 1.0 to 1.1 (additive changes)
-- [ ] Commit changes to `skills/apply-observation/SKILL.md`
+- [x] Add Step 7 (Lesson Capture) after Step 6 in `skills/apply-observation/SKILL.md`
+- [x] Move skill existence validation logic from Step 3 to Step 2
+- [x] Update Step 3 description (remove validation reference)
+- [x] Clarify Guidelines: explain when to use apply-observation vs triage-observations
+- [x] Increment version in Metadata from 1.0 to 1.1 (additive changes)
+- [x] Commit changes to `skills/apply-observation/SKILL.md`
 
 ## Notes
 
