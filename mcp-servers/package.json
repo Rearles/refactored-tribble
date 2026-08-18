@@ -1,0 +1,16 @@
+{
+  "name": "mcp-servers",
+  "private": true,
+  "description": "Workspace root for the assist-* MCP servers and their shared helpers.",
+  "workspaces": [
+    "shared",
+    "assist-memory",
+    "assist-project",
+    "assist-skill"
+  ],
+  "scripts": {
+    "build": "npm run build -w shared && npm run build -w assist-memory -w assist-project -w assist-skill",
+    "smoke-test": "npm run smoke-test -w assist-memory && npm run smoke-test -w assist-project && npm run smoke-test -w assist-skill",
+    "clean": "npm run clean -w shared -w assist-memory -w assist-project -w assist-skill"
+  }
+}
