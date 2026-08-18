@@ -2,25 +2,25 @@
   "mcpServers": {
     "assist-memory": {
       "type": "stdio",
-      "command": "node",
+      "command": "/Users/ryan/.nvm/versions/node/v22.22.3/bin/node",
       "args": [
-        "/home/user/refactored-tribble/mcp-servers/assist-memory/dist/index.js"
+        "/Users/ryan/Desktop/GitHubRepos/refactored-tribble/mcp-servers/assist-memory/dist/index.js"
       ],
       "env": {}
     },
     "assist-project": {
       "type": "stdio",
-      "command": "node",
+      "command": "/Users/ryan/.nvm/versions/node/v22.22.3/bin/node",
       "args": [
-        "/home/user/refactored-tribble/mcp-servers/assist-project/dist/index.js"
+        "/Users/ryan/Desktop/GitHubRepos/refactored-tribble/mcp-servers/assist-project/dist/index.js"
       ],
       "env": {}
     },
     "assist-skill": {
       "type": "stdio",
-      "command": "node",
+      "command": "/Users/ryan/.nvm/versions/node/v22.22.3/bin/node",
       "args": [
-        "/home/user/refactored-tribble/mcp-servers/assist-skill/dist/index.js"
+        "/Users/ryan/Desktop/GitHubRepos/refactored-tribble/mcp-servers/assist-skill/dist/index.js"
       ],
       "env": {}
     }
