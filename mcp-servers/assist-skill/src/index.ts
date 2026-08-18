@@ -16,6 +16,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
+import { textResult, jsonResult, formatMarkdown } from "../shared/helpers.js";
 import {
   CaptureObservationSchema,
   DeleteObservationSchema,
@@ -39,46 +40,7 @@ const server = new McpServer({
 });
 
 // --- Helpers ----------------------------------------------------------------
-
-function textResult(text: string): {
-  content: { type: "text"; text: string }[];
-} {
-  return { content: [{ type: "text", text }] };
-}
-
-function jsonResult<T>(
-  data: T
-): {
-  content: { type: "text"; text: string }[];
-  structuredContent: { data: T };
-} {
-  return {
-    content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
-    structuredContent: { data },
-  };
-}
-
-function formatObservationMarkdown(
-  obs: Observation | ScoredObservation
-): string {
-  const tags = obs.tags.length > 0 ? obs.tags.join(", ") : "(none)";
-  const score =
-    "score" in obs && typeof obs.score === "number"
-      ? `\n- score: ${obs.score.toFixed(3)} (lower is more relevant)`
-      : "";
-  return [
-    `### [${obs.kind}] ${obs.summary}`,
-    `- id: \`${obs.id}\``,
-    `- skill: ${obs.skill_name}`,
-    `- status: ${obs.status}`,
-    `- trigger: ${obs.trigger}`,
-    `- tags: ${tags}`,
-    `- times_referenced: ${obs.times_referenced}`,
-    `- updated_at: ${obs.updated_at}${score}`,
-    "",
-    obs.detail,
-  ].join("\n");
-}
+// textResult, jsonResult, and formatMarkdown are imported from shared/helpers.js
 
 // --- Tool: skill_capture_observation ----------------------------------------
 

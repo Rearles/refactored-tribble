@@ -11,6 +11,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
+import { textResult, jsonResult, formatMarkdown } from "../shared/helpers.js";
 import {
   AddLessonSchema,
   DeleteLessonSchema,
@@ -33,42 +34,7 @@ const server = new McpServer({
 });
 
 // --- Helpers ----------------------------------------------------------------
-
-function textResult(text: string): {
-  content: { type: "text"; text: string }[];
-} {
-  return { content: [{ type: "text", text }] };
-}
-
-function jsonResult<T>(
-  data: T
-): {
-  content: { type: "text"; text: string }[];
-  structuredContent: { data: T };
-} {
-  return {
-    content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
-    structuredContent: { data },
-  };
-}
-
-function formatLessonMarkdown(lesson: Lesson | ScoredLesson): string {
-  const tags = lesson.tags.length > 0 ? lesson.tags.join(", ") : "(none)";
-  const score =
-    "score" in lesson && typeof lesson.score === "number"
-      ? `\n- score: ${lesson.score.toFixed(3)} (lower is more relevant)`
-      : "";
-  return [
-    `### ${lesson.title}`,
-    `- id: \`${lesson.id}\``,
-    `- applies_when: ${lesson.applies_when}`,
-    `- tags: ${tags}`,
-    `- times_referenced: ${lesson.times_referenced}`,
-    `- updated_at: ${lesson.updated_at}${score}`,
-    "",
-    lesson.content,
-  ].join("\n");
-}
+// textResult, jsonResult, and formatMarkdown are imported from shared/helpers.js
 
 // --- Tool: memory_add_lesson ------------------------------------------------
 

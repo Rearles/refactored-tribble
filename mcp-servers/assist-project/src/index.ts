@@ -16,6 +16,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
+import { textResult, jsonResult, formatMarkdown } from "../shared/helpers.js";
 import {
   AddFactSchema,
   DeleteFactSchema,
@@ -37,41 +38,7 @@ const server = new McpServer({
 });
 
 // --- Helpers ----------------------------------------------------------------
-
-function textResult(text: string): {
-  content: { type: "text"; text: string }[];
-} {
-  return { content: [{ type: "text", text }] };
-}
-
-function jsonResult<T>(
-  data: T
-): {
-  content: { type: "text"; text: string }[];
-  structuredContent: { data: T };
-} {
-  return {
-    content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
-    structuredContent: { data },
-  };
-}
-
-function formatFactMarkdown(fact: ProjectFact | ScoredProjectFact): string {
-  const tags = fact.tags.length > 0 ? fact.tags.join(", ") : "(none)";
-  const score =
-    "score" in fact && typeof fact.score === "number"
-      ? `\n- score: ${fact.score.toFixed(3)} (lower is more relevant)`
-      : "";
-  return [
-    `### [${fact.scope}] ${fact.key}`,
-    `- id: \`${fact.id}\``,
-    `- context: ${fact.context}`,
-    `- tags: ${tags}`,
-    `- updated_at: ${fact.updated_at}${score}`,
-    "",
-    fact.value,
-  ].join("\n");
-}
+// textResult, jsonResult, and formatMarkdown are imported from shared/helpers.js
 
 // --- Tool: project_add_fact -------------------------------------------------
 
