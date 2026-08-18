@@ -1,5 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(export N22=/Users/ryan/.nvm/versions/node/v22.22.3/bin)",
+      "Bash(PATH=/Users/ryan/.nvm/versions/node/v22.22.3/bin:__TRACKED_VAR__ /Users/ryan/.nvm/versions/node/v22.22.3/bin/node -e 'const db = require\\('\\\\''better-sqlite3'\\\\''\\)\\('\\\\'':memory:'\\\\''\\); console.log\\('\\\\''better-sqlite3 loaded OK, module ABI:'\\\\'', process.versions.modules\\); db.close\\(\\);')",
+      "Bash(python3 -c \"import json; d=json.load\\(open\\('/tmp/as-stdout2.txt'\\)\\); print\\('tool count:', len\\(d['result']['tools']\\)\\); print\\([t['name'] for t in d['result']['tools']]\\)\")"
+    ],
+    "additionalDirectories": [
+      "/Users/ryan/.claude"
+    ]
+  },
   "enableAllProjectMcpServers": true,
   "hooks": {
     "SessionStart": [
@@ -11,11 +21,6 @@
           }
         ]
       }
-    ]
-  },
-  "permissions": {
-    "additionalDirectories": [
-      "/Users/ryan/.claude"
     ]
   }
 }
