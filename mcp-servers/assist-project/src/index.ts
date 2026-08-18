@@ -16,7 +16,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-import { textResult, jsonResult, formatMarkdown } from "../shared/helpers.js";
+import { textResult, jsonResult, formatMarkdown } from "@rearles/mcp-shared";
 import {
   AddFactSchema,
   DeleteFactSchema,
@@ -38,7 +38,7 @@ const server = new McpServer({
 });
 
 // --- Helpers ----------------------------------------------------------------
-// textResult, jsonResult, and formatMarkdown are imported from shared/helpers.js
+// textResult, jsonResult, and formatMarkdown are imported from @rearles/mcp-shared
 
 // --- Tool: project_add_fact -------------------------------------------------
 
@@ -206,7 +206,7 @@ After reading a fact that shaped a decision, consider calling project_add_fact o
     const md = [
       `Found ${results.length} relevant fact(s) for: "${context}"`,
       "",
-      ...results.map(formatFactMarkdown),
+      ...results.map((fact) => formatMarkdown(fact, fact.key)),
     ].join("\n\n");
     return textResult(md);
   }

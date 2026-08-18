@@ -19,7 +19,7 @@ The shared-helpers refactor doesn't build: each server's `tsconfig.json` has `ro
 - [x] Create `mcp-servers/package.json` workspace root — `workspaces: ["shared","assist-memory","assist-project","assist-skill"]`; `build` script runs `shared` first, then the 3 servers sequentially (not `--workspaces` parallel — order isn't guaranteed)
 - [x] Add `@rearles/mcp-shared` dependency + `publishConfig.registry` (`https://npm.pkg.github.com`) to all 3 servers' `package.json`
 - [x] Update `assist-memory/src/index.ts` — import from `@rearles/mcp-shared`, fix line 205 `formatLessonMarkdown` → `formatMarkdown(lesson, lesson.title)`
-- [ ] Update `assist-project/src/index.ts` — import from `@rearles/mcp-shared`, fix line 209 `formatFactMarkdown` → `formatMarkdown(fact, fact.key)`
+- [x] Update `assist-project/src/index.ts` — import from `@rearles/mcp-shared`, fix line 209 `formatFactMarkdown` → `formatMarkdown(fact, fact.key)`
 - [ ] Update `assist-skill/src/index.ts` — import from `@rearles/mcp-shared`, fix line 227 `formatObservationMarkdown` → `formatMarkdown(obs, obs.summary)`
 - [ ] Run `npm install` at `mcp-servers/` root **under Node 22** (`nvm use 22.22.3`) — verify `node_modules/@rearles/mcp-shared` is a symlink and `better-sqlite3` didn't get rebuilt against the wrong ABI
 - [ ] Build `shared` then all 3 servers, also under Node 22 — verify `dist/index.js` current for each
